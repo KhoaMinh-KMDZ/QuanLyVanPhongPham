@@ -1,0 +1,72 @@
+@{
+    var taiKhoan = ViewBag.TaiKhoanHienTai as TaiKhoan;
+    var laKhach = taiKhoan != null && taiKhoan.Quyen == QuyenTaiKhoan.KhachHang;
+    var laQuanLy = taiKhoan != null && taiKhoan.Quyen != QuyenTaiKhoan.KhachHang;
+}
+@if (!laQuanLy)
+{
+    <div class="chat-launcher-wrap" data-customer-chat
+         data-is-auth="@(laKhach ? "true" : "false")"
+         data-poll-url="@Url.Action("TinNhan", "HoTro")"
+         data-send-url="@Url.Action("GuiTin", "HoTro")">
+        <button type="button" class="chat-fab" data-chat-toggle aria-expanded="false" aria-controls="shop-chat-drawer">
+            <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+            <span>Chat hỗ trợ</span>
+            <span class="chat-fab-badge" data-chat-unread hidden>0</span>
+        </button>
+
+        <section class="chat-drawer" id="shop-chat-drawer" data-chat-drawer hidden aria-label="Hỗ trợ khách hàng">
+            <header class="chat-drawer-head">
+                <div class="chat-drawer-title">
+                    <span class="chat-drawer-avatar" aria-hidden="true"><i class="bi bi-headset"></i></span>
+                    <div>
+                        <strong>Hỗ trợ Góc Văn Phòng</strong>
+                        <small data-chat-status>@(laKhach ? "Nhắn tin trực tiếp với nhân viên cửa hàng" : "Đăng nhập để trò chuyện với nhân viên")</small>
+                    </div>
+                </div>
+                <div class="chat-drawer-head-actions">
+                    @if (laKhach)
+                    {
+                        <a href="@Url.Action("Index", "HoTro")" class="chat-head-btn" title="Mở toàn trang" aria-label="Mở trang hỗ trợ">
+                            <i class="bi bi-arrows-angle-expand" aria-hidden="true"></i>
+                        </a>
+                    }
+                    <button type="button" class="chat-head-btn" data-chat-close aria-label="Thu gọn khung chat">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </header>
+
+            @if (!laKhach)
+            {
+                <div class="chat-guest-box">
+                    <i class="bi bi-chat-heart" aria-hidden="true"></i>
+                    <p>Đăng nhập tài khoản khách hàng để nhắn tin trực tiếp với nhân viên tư vấn sản phẩm &amp; đơn hàng.</p>
+                    <a class="button" href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Request.RawUrl })">Đăng nhập để chat</a>
+                </div>
+            }
+            else
+            {
+                <div class="chat-messages" data-chat-messages role="log" aria-live="polite">
+                    <div class="chat-welcome">
+                        Xin chào <strong>@taiKhoan.HoTen</strong>! Bạn cần tư vấn sản phẩm, mã giảm giá hay kiểm tra đơn hàng? Hãy để lại tin nhắn, nhân viên Góc Văn Phòng sẽ kết nối hỗ trợ ngay.
+                    </div>
+                </div>
+                <div class="chat-waiting-banner" data-chat-waiting hidden>
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                    <span>Vui lòng chờ kết nối tới nhân viên hỗ trợ…</span>
+                </div>
+                <p class="chat-error" data-chat-error role="alert" hidden></p>
+                using (Html.BeginForm("GuiTin", "HoTro", FormMethod.Post, new { @class = "chat-composer", data_chat_form = "true" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="text" name="noiDung" maxlength="1000" required autocomplete="off"
+                           placeholder="Nhập tin nhắn gửi nhân viên…" aria-label="Nội dung tin nhắn" />
+                    <button type="submit" aria-label="Gửi tin nhắn">
+                        <i class="bi bi-send-fill" aria-hidden="true"></i>
+                    </button>
+                }
+            }
+        </section>
+    </div>
+}

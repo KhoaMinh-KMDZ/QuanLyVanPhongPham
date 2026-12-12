@@ -1,0 +1,126 @@
+@model DangKy
+@{
+    ViewBag.Title = "Đăng ký";
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=2" rel="stylesheet" />
+}
+
+<div class="auth-shell">
+    <section class="auth-split auth-split-wide" aria-labelledby="auth-title">
+        <div class="auth-art" aria-hidden="true">
+            <span class="auth-art-mark">G</span>
+            <h2>Bắt đầu<br />góc làm việc mới.</h2>
+            <p>Tạo tài khoản để lưu địa chỉ nhận hàng, đặt mua lại nhanh và nhận ưu đãi thành viên.</p>
+            <div class="auth-art-note">
+                <i class="bi bi-box-seam"></i>
+                <span>Giao hàng nhanh · Đổi trả dễ dàng</span>
+            </div>
+        </div>
+
+        <div class="auth-content">
+            <nav class="auth-tabs" aria-label="Chuyển đổi đăng nhập và đăng ký">
+                <a href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Model.ReturnUrl })">Đăng nhập</a>
+                <a class="is-active" href="@Url.Action("DangKy", "TaiKhoan", new { returnUrl = Model.ReturnUrl })" aria-current="page">Đăng ký</a>
+            </nav>
+
+            <div class="auth-head">
+                <h1 id="auth-title">Tạo tài khoản</h1>
+                <p class="auth-desc">Điền thông tin cơ bản để bắt đầu mua sắm tại Góc Văn Phòng.</p>
+            </div>
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @using (Html.BeginForm("DangKy", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(model => model.ReturnUrl)
+
+                <div class="auth-grid">
+                    <div class="auth-field">
+                        @Html.LabelFor(model => model.HoTen)
+                        @Html.TextBoxFor(model => model.HoTen, new { autocomplete = "name", maxlength = "100", required = "required", autofocus = "autofocus", placeholder = "Nguyễn Minh Anh" })
+                        @Html.ValidationMessageFor(model => model.HoTen)
+                    </div>
+
+                    <div class="auth-field">
+                        @Html.LabelFor(model => model.TenDangNhap)
+                        @Html.TextBoxFor(model => model.TenDangNhap, new { autocomplete = "username", maxlength = "50", required = "required", placeholder = "minhanh" })
+                        @Html.ValidationMessageFor(model => model.TenDangNhap)
+                    </div>
+
+                    <div class="auth-field">
+                        @Html.LabelFor(model => model.Email)
+                        @Html.TextBoxFor(model => model.Email, new { type = "email", autocomplete = "email", maxlength = "150", required = "required", placeholder = "ban@example.com" })
+                        @Html.ValidationMessageFor(model => model.Email)
+                    </div>
+
+                    <div class="auth-field">
+                        @Html.LabelFor(model => model.SoDienThoai)
+                        @Html.TextBoxFor(model => model.SoDienThoai, new { type = "tel", autocomplete = "tel", maxlength = "15", required = "required", placeholder = "0901234567" })
+                        @Html.ValidationMessageFor(model => model.SoDienThoai)
+                    </div>
+
+                    <div class="auth-field is-full">
+                        @Html.LabelFor(model => model.MatKhau)
+                        <div class="password-field">
+                            @Html.PasswordFor(model => model.MatKhau, new { autocomplete = "new-password", minlength = "8", maxlength = "128", required = "required", data_pw_source = "true", placeholder = "Tối thiểu 8 ký tự" })
+                            <button type="button" class="password-toggle" data-password-toggle="MatKhau"
+                                    aria-label="Hiện mật khẩu" aria-pressed="false" hidden>
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <ul class="password-rules" aria-label="Quy tắc mật khẩu">
+                            <li data-pw-rule="min8"><i class="bi bi-circle" aria-hidden="true"></i><span>Tối thiểu 8 ký tự</span></li>
+                            <li data-pw-rule="max128"><i class="bi bi-circle" aria-hidden="true"></i><span>Không quá 128 ký tự</span></li>
+                        </ul>
+                        @Html.ValidationMessageFor(model => model.MatKhau)
+                    </div>
+
+                    <div class="auth-field is-full">
+                        @Html.LabelFor(model => model.NhapLaiMatKhau)
+                        <div class="password-field">
+                            @Html.PasswordFor(model => model.NhapLaiMatKhau, new { autocomplete = "new-password", maxlength = "128", required = "required", data_pw_confirm = "true", placeholder = "Nhập lại mật khẩu" })
+                            <button type="button" class="password-toggle" data-password-toggle="NhapLaiMatKhau"
+                                    aria-label="Hiện mật khẩu nhập lại" aria-pressed="false" hidden>
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p class="password-match" data-pw-match-status aria-live="polite"></p>
+                        @Html.ValidationMessageFor(model => model.NhapLaiMatKhau)
+                    </div>
+
+                    <div class="auth-field is-full">
+                        @Html.LabelFor(model => model.DiaChi, "Địa chỉ (tùy chọn)")
+                        @Html.TextBoxFor(model => model.DiaChi, new { autocomplete = "street-address", maxlength = "255", placeholder = "Số nhà, tên đường, phường/xã..." })
+                        @Html.ValidationMessageFor(model => model.DiaChi)
+                    </div>
+                </div>
+
+                <button class="button auth-submit" type="submit">Đăng ký tài khoản</button>
+            }
+
+            <div class="auth-links">
+                <p>Đã có tài khoản? @Html.ActionLink("Đăng nhập", "DangNhap", new { returnUrl = Model.ReturnUrl })</p>
+                <p>
+                    <a class="auth-home-link" href="@Url.Action("Index", "TrangChu")">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Về trang chủ</span>
+                    </a>
+                </p>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/tai-khoan.js")?v=1" defer></script>
+}

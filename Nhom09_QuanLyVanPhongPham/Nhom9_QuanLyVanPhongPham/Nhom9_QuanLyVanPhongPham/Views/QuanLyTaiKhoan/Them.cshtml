@@ -1,0 +1,65 @@
+@model TaiKhoanQuanTriNhap
+@{
+    ViewBag.Title = "Thêm tài khoản";
+    var vaiTro = new[]
+    {
+        new SelectListItem { Value = QuyenTaiKhoan.NhanVien.ToString(), Text = "Nhân viên" },
+        new SelectListItem { Value = QuyenTaiKhoan.KhachHang.ToString(), Text = "Khách hàng" }
+    };
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "QuanLyTaiKhoan")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quản lý tài khoản</span></a>
+        </p>
+        <h1>Thêm tài khoản</h1>
+        <p class="admin-page-sub">Tài khoản mới sẽ được yêu cầu đổi mật khẩu trong lần đăng nhập đầu tiên.</p>
+    </div>
+</div>
+
+@using (Html.BeginForm("Them", "QuanLyTaiKhoan", FormMethod.Post, new { @class = "admin-form-card" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="admin-form-body">
+        @Html.ValidationSummary(true)
+        <div class="admin-form-grid">
+            <div class="field">
+                @Html.LabelFor(m => m.TenDangNhap)
+                @Html.TextBoxFor(m => m.TenDangNhap, new { maxlength = 50, required = "required", autocomplete = "off" })
+                @Html.ValidationMessageFor(m => m.TenDangNhap)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.HoTen)
+                @Html.TextBoxFor(m => m.HoTen, new { maxlength = 100, required = "required" })
+                @Html.ValidationMessageFor(m => m.HoTen)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.Email)
+                @Html.TextBoxFor(m => m.Email, new { type = "email", maxlength = 150, required = "required" })
+                @Html.ValidationMessageFor(m => m.Email)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.SoDienThoai)
+                @Html.TextBoxFor(m => m.SoDienThoai, new { type = "tel", maxlength = 15, required = "required" })
+                @Html.ValidationMessageFor(m => m.SoDienThoai)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.Quyen)
+                @Html.DropDownListFor(m => m.Quyen, vaiTro, new { required = "required" })
+                @Html.ValidationMessageFor(m => m.Quyen)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.MatKhauTam)
+                @Html.PasswordFor(m => m.MatKhauTam, new { minlength = 8, maxlength = 128, required = "required", autocomplete = "new-password" })
+                @Html.ValidationMessageFor(m => m.MatKhauTam)
+            </div>
+        </div>
+    </div>
+    <div class="admin-form-footer">
+        <button class="admin-btn admin-btn-primary" type="submit">
+            <i class="bi bi-check2" aria-hidden="true"></i><span>Tạo tài khoản</span>
+        </button>
+        <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "QuanLyTaiKhoan")">Hủy</a>
+    </div>
+}

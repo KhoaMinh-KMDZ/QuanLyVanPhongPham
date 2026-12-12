@@ -1,0 +1,400 @@
+@model DanhSachSanPham
+@{
+    ViewBag.Title = "Sản phẩm";
+    var danhMuc = ((IEnumerable<LoaiSanPham>)ViewBag.DanhMuc ?? Enumerable.Empty<LoaiSanPham>()).ToList();
+    var nhomGoc = danhMuc.Where(x => x.MaLoaiCha == null).ToList();
+    var cacLoaiChon = new HashSet<int>(Model.CacLoai ?? new int[0]);
+
+    // Xác định danh mục gốc đang được chọn (trực tiếp hoặc qua danh mục con) để hiển thị thanh danh mục con
+    int? maGocDangChon = null;
+    if (cacLoaiChon.Count == 1)
+    {
+        var maDuyNhat = cacLoaiChon.First();
+        var loaiChon = danhMuc.FirstOrDefault(x => x.MaLoai == maDuyNhat);
+        if (loaiChon != null)
+        {
+            maGocDangChon = loaiChon.MaLoaiCha ?? loaiChon.MaLoai;
+        }
+    }
+    var danhMucConHienThi = maGocDangChon.HasValue
+        ? danhMuc.Where(x => x.MaLoaiCha == maGocDangChon.Value).ToList()
+        : new List<LoaiSanPham>();
+
+    var cauHinhDm = ViewBag.CauHinhDanhMuc as IDictionary<int, Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucItem>;
+    Func<LoaiSanPham, string> bieuTuongDanhMuc = loaiItem =>
+        Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucService.LayIcon(loaiItem.MaLoai, loaiItem.TenLoai, cauHinhDm);
+
+    Func<int?, string, decimal?, decimal?, int, string> taoLink = (maLoaiMoi, sapXepMoi, tuGiaMoi, denGiaMoi, soTrang) =>
+    {
+        var thamSo = new List<string>();
+        if (!string.IsNullOrEmpty(Model.TuKhoa))
+        {
+            thamSo.Add("tuKhoa=" + Uri.EscapeDataString(Model.TuKhoa));
+        }
+        if (maLoaiMoi.HasValue)
+        {
+            if (maLoaiMoi.Value > 0)
+            {
+                thamSo.Add("maLoai=" + maLoaiMoi.Value);
+            }
+        }
+        else if (Model.CacLoai != null)
+        {
+            foreach (var ma in Model.CacLoai)
+            {
+                thamSo.Add("maLoai=" + ma);
+            }
+        }
+        if (Model.CacThuongHieu != null)
+        {
+            foreach (var ten in Model.CacThuongHieu)
+            {
+                thamSo.Add("thuongHieu=" + Uri.EscapeDataString(ten));
+            }
+        }
+        if (tuGiaMoi.HasValue)
+        {
+            thamSo.Add("tuGia=" + tuGiaMoi.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        if (denGiaMoi.HasValue)
+        {
+            thamSo.Add("denGia=" + denGiaMoi.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        if (Model.GiamGia)
+        {
+            thamSo.Add("giamGia=true");
+        }
+        if (Model.ConHang)
+        {
+            thamSo.Add("conHang=true");
+        }
+        if (!string.IsNullOrEmpty(sapXepMoi))
+        {
+            thamSo.Add("sapXep=" + Uri.EscapeDataString(sapXepMoi));
+        }
+        if (soTrang > 1)
+        {
+            thamSo.Add("trang=" + soTrang);
+        }
+        return Url.Action("Index", "SanPham") + (thamSo.Count > 0 ? "?" + string.Join("&", thamSo) : "");
+    };
+
+    Func<int, string> linkTrang = soTrang => taoLink(null, Model.SapXep, Model.TuGia, Model.DenGia, soTrang);
+
+    var coBoLoc = !string.IsNullOrEmpty(Model.TuKhoa)
+        || cacLoaiChon.Count > 0
+        || (Model.CacThuongHieu != null && Model.CacThuongHieu.Length > 0)
+        || Model.TuGia.HasValue
+        || Model.DenGia.HasValue
+        || Model.GiamGia
+        || Model.ConHang;
+
+    var tieuDeTrang = "Văn phòng phẩm";
+    if (cacLoaiChon.Count == 1)
+    {
+        var loaiHienTai = danhMuc.FirstOrDefault(x => x.MaLoai == cacLoaiChon.First());
+        if (loaiHienTai != null)
+        {
+            tieuDeTrang = loaiHienTai.TenLoai;
+        }
+    }
+    else if (!string.IsNullOrEmpty(Model.TuKhoa))
+    {
+        tieuDeTrang = "Kết quả cho \"" + Model.TuKhoa + "\"";
+    }
+    else if (Model.GiamGia)
+    {
+        tieuDeTrang = "Sản phẩm đang khuyến mãi";
+    }
+
+    var mucSapXep = new[]
+    {
+        new { Ma = "", Ten = "Phổ biến" },
+        new { Ma = "moi-nhat", Ten = "Mới nhất" },
+        new { Ma = "ban-chay", Ten = "Bán chạy" },
+        new { Ma = "gia-tang", Ten = "Giá thấp → cao" },
+        new { Ma = "gia-giam", Ten = "Giá cao → thấp" }
+    };
+}
+
+<div class="catalog-ajax-root" data-catalog-root>
+@Html.Partial("_BreadcrumbDanhMuc", new ViewDataDictionary { { "DanhMuc", ViewBag.DanhMuc }, { "MaLoai",
+    Model.CacLoai != null && Model.CacLoai.Length == 1 ? (int?)Model.CacLoai[0] : null } })
+
+<section class="cat-strip-wrap" aria-label="Danh mục sản phẩm">
+    <div class="cat-strip">
+        <a class="cat-tile @(cacLoaiChon.Count == 0 ? "is-active" : "")"
+           href="@taoLink(0, Model.SapXep, Model.TuGia, Model.DenGia, 1)">
+            <span class="cat-tile-icon"><i class="bi bi-grid-fill" aria-hidden="true"></i></span>
+            <span class="cat-tile-name">Tất cả</span>
+        </a>
+        @foreach (var loai in nhomGoc)
+        {
+            var laDangChon = cacLoaiChon.Contains(loai.MaLoai) || maGocDangChon == loai.MaLoai;
+            <a class="cat-tile @(laDangChon ? "is-active" : "")"
+               href="@taoLink(loai.MaLoai, Model.SapXep, Model.TuGia, Model.DenGia, 1)">
+                <span class="cat-tile-icon"><i class="bi @bieuTuongDanhMuc(loai)" aria-hidden="true"></i></span>
+                <span class="cat-tile-name">@loai.TenLoai</span>
+            </a>
+        }
+    </div>
+
+    @if (danhMucConHienThi.Count > 0 && maGocDangChon.HasValue)
+    {
+        var tenGoc = nhomGoc.Where(x => x.MaLoai == maGocDangChon.Value).Select(x => x.TenLoai).FirstOrDefault();
+        <div class="cat-substrip" aria-label="Danh mục con của @tenGoc">
+            <span class="cat-substrip-label"><i class="bi bi-diagram-2" aria-hidden="true"></i> @tenGoc:</span>
+            <a class="cat-subchip @(cacLoaiChon.Contains(maGocDangChon.Value) ? "is-active" : "")"
+               href="@taoLink(maGocDangChon.Value, Model.SapXep, Model.TuGia, Model.DenGia, 1)">
+                Tất cả @tenGoc.ToLowerInvariant()
+            </a>
+            @foreach (var con in danhMucConHienThi)
+            {
+                <a class="cat-subchip @(cacLoaiChon.Contains(con.MaLoai) ? "is-active" : "")"
+                   href="@taoLink(con.MaLoai, Model.SapXep, Model.TuGia, Model.DenGia, 1)">
+                    @con.TenLoai
+                </a>
+            }
+        </div>
+    }
+</section>
+
+<div class="catalog-layout cat-shell">
+    <aside class="cat-sidebar" aria-label="Bộ lọc sản phẩm">
+        @using (Html.BeginForm("Index", "SanPham", FormMethod.Get, new { @class = "cat-filter-card", id = "loc-san-pham" }))
+        {
+            if (!string.IsNullOrEmpty(Model.SapXep))
+            {
+                <input type="hidden" name="sapXep" value="@Model.SapXep" />
+            }
+            <div class="cat-filter-head">
+                <h2><i class="bi bi-sliders2" aria-hidden="true"></i> Bộ lọc tìm kiếm</h2>
+                @if (coBoLoc)
+                {
+                    <a class="cat-reset-link" href="@Url.Action("Index", "SanPham")">Xóa lọc</a>
+                }
+            </div>
+
+            <div class="cat-filter-group">
+                <label class="cat-filter-label" for="catalog-keyword">Từ khóa</label>
+                <div class="cat-search-box">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="catalog-keyword" name="tuKhoa" value="@Model.TuKhoa" placeholder="Tìm tên bút, sổ, kích thước…" />
+                </div>
+            </div>
+
+            <div class="cat-filter-group">
+                <span class="cat-filter-label">Khoảng giá</span>
+                <div class="cat-price-presets">
+                    <a class="cat-price-pill @(!Model.TuGia.HasValue && Model.DenGia == 20000m ? "is-active" : "")"
+                       href="@taoLink(null, Model.SapXep, null, 20000m, 1)">Dưới 20k</a>
+                    <a class="cat-price-pill @(Model.TuGia == 20000m && Model.DenGia == 50000m ? "is-active" : "")"
+                       href="@taoLink(null, Model.SapXep, 20000m, 50000m, 1)">20k – 50k</a>
+                    <a class="cat-price-pill @(Model.TuGia == 50000m && Model.DenGia == 150000m ? "is-active" : "")"
+                       href="@taoLink(null, Model.SapXep, 50000m, 150000m, 1)">50k – 150k</a>
+                    <a class="cat-price-pill @(Model.TuGia == 150000m && !Model.DenGia.HasValue ? "is-active" : "")"
+                       href="@taoLink(null, Model.SapXep, 150000m, null, 1)">Trên 150k</a>
+                </div>
+                <div class="cat-price-range">
+                    <input type="number" min="0" name="tuGia" id="tuGia" step="1000" placeholder="Từ (đ)"
+                           aria-label="Giá từ" value="@(Model.TuGia.HasValue ? Model.TuGia.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" />
+                    <span aria-hidden="true">–</span>
+                    <input type="number" min="0" name="denGia" id="denGia" step="1000" placeholder="Đến (đ)"
+                           aria-label="Giá đến" value="@(Model.DenGia.HasValue ? Model.DenGia.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" />
+                </div>
+            </div>
+
+            <div class="cat-filter-group">
+                <span class="cat-filter-label">Lọc nhanh</span>
+                <div class="cat-toggle-list">
+                    <label class="cat-toggle-item">
+                        <input type="checkbox" name="giamGia" value="true" checked="@Model.GiamGia" />
+                        <span><i class="bi bi-tag" aria-hidden="true"></i> Đang giảm giá</span>
+                    </label>
+                    <label class="cat-toggle-item">
+                        <input type="checkbox" name="conHang" value="true" checked="@Model.ConHang" />
+                        <span><i class="bi bi-check2-circle" aria-hidden="true"></i> Chỉ hiện còn hàng</span>
+                    </label>
+                </div>
+            </div>
+
+            if (Model.ThuongHieuTheoLoai.Count > 0)
+            {
+                <details class="cat-accordion" open>
+                    <summary>Thương hiệu <small>(@Model.ThuongHieuTheoLoai.Count)</small></summary>
+                    <div class="cat-brand-list">
+                        @foreach (var thuongHieu in Model.ThuongHieuTheoLoai)
+                        {
+                            var daChonTh = Model.CacThuongHieu != null && Model.CacThuongHieu.Contains(thuongHieu.Ten, StringComparer.OrdinalIgnoreCase);
+                            <label class="cat-brand-chip @(daChonTh ? "is-checked" : "")">
+                                <input type="checkbox" name="thuongHieu" value="@thuongHieu.Ten" checked="@daChonTh" />
+                                <span>@thuongHieu.Ten</span>
+                                <small>@thuongHieu.SoSanPham</small>
+                            </label>
+                        }
+                    </div>
+                </details>
+            }
+
+            <details class="cat-accordion" @(cacLoaiChon.Count > 1 ? "open" : null)>
+                <summary>Chọn nhiều danh mục @(cacLoaiChon.Count > 0 ? "(" + cacLoaiChon.Count + ")" : "")</summary>
+                <div class="cat-multi-cats">
+                    @foreach (var loai in nhomGoc)
+                    {
+                        var conList = danhMuc.Where(x => x.MaLoaiCha == loai.MaLoai).ToList();
+                        var gocChecked = cacLoaiChon.Contains(loai.MaLoai);
+                        <div class="cat-multi-group">
+                            <label class="cat-multi-parent">
+                                <input type="checkbox" name="maLoai" value="@loai.MaLoai" checked="@gocChecked" />
+                                <span>@loai.TenLoai</span>
+                            </label>
+                            @if (conList.Count > 0)
+                            {
+                                <div class="cat-multi-children">
+                                    @foreach (var con in conList)
+                                    {
+                                        <label class="cat-multi-child">
+                                            <input type="checkbox" name="maLoai" value="@con.MaLoai" checked="@cacLoaiChon.Contains(con.MaLoai)" />
+                                            <span>@con.TenLoai</span>
+                                        </label>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </details>
+
+            <div class="cat-filter-actions">
+                <button class="button cat-apply-btn" type="submit">
+                    <i class="bi bi-funnel-fill" aria-hidden="true"></i> Áp dụng bộ lọc
+                </button>
+            </div>
+        }
+    </aside>
+
+    <section class="cat-main" aria-label="Danh sách sản phẩm">
+        @Html.ValidationSummary()
+
+        <div class="cat-sortbar">
+            <div class="cat-sort-pills" role="group" aria-label="Sắp xếp sản phẩm">
+                <span class="cat-sort-label">Sắp xếp theo</span>
+                @foreach (var muc in mucSapXep)
+                {
+                    var dangChonSx = string.Equals(Model.SapXep ?? "", muc.Ma, StringComparison.OrdinalIgnoreCase);
+                    <a class="cat-sort-pill @(dangChonSx ? "is-active" : "")"
+                       href="@taoLink(null, muc.Ma, Model.TuGia, Model.DenGia, 1)">
+                        @muc.Ten
+                    </a>
+                }
+            </div>
+            <span class="cat-sort-count"><strong>@Model.TongKetQua</strong> sản phẩm</span>
+        </div>
+
+        @if (coBoLoc)
+        {
+            <div class="cat-active-bar" aria-label="Bộ lọc đang áp dụng">
+                <span class="cat-active-title">Đang lọc:</span>
+                @if (!string.IsNullOrEmpty(Model.TuKhoa))
+                {
+                    <span class="cat-active-tag">Từ khóa: "@Model.TuKhoa"</span>
+                }
+                @foreach (var ma in cacLoaiChon)
+                {
+                    var tenL = danhMuc.Where(x => x.MaLoai == ma).Select(x => x.TenLoai).FirstOrDefault();
+                    if (!string.IsNullOrEmpty(tenL))
+                    {
+                        <span class="cat-active-tag">@tenL</span>
+                    }
+                }
+                @if (Model.CacThuongHieu != null)
+                {
+                    foreach (var th in Model.CacThuongHieu)
+                    {
+                        <span class="cat-active-tag">Hãng: @th</span>
+                    }
+                }
+                @if (Model.TuGia.HasValue || Model.DenGia.HasValue)
+                {
+                    <span class="cat-active-tag">
+                        Giá: @(Model.TuGia.HasValue ? Model.TuGia.Value.ToString("#,0") + "đ" : "0đ") – @(Model.DenGia.HasValue ? Model.DenGia.Value.ToString("#,0") + "đ" : "trở lên")
+                    </span>
+                }
+                @if (Model.GiamGia)
+                {
+                    <span class="cat-active-tag">Đang giảm giá</span>
+                }
+                @if (Model.ConHang)
+                {
+                    <span class="cat-active-tag">Còn hàng</span>
+                }
+                <a class="cat-active-clear" href="@Url.Action("Index", "SanPham")">Xóa tất cả</a>
+            </div>
+        }
+
+        @if (Model.SanPham.Count == 0)
+        {
+            <div class="cat-empty">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <h3>Không tìm thấy sản phẩm phù hợp</h3>
+                <p>Thử bỏ bớt điều kiện lọc, đổi khoảng giá hoặc tìm theo từ khóa khác nhé.</p>
+                <a class="button" data-ajax-nav href="@Url.Action("Index", "SanPham")">Xem toàn bộ sản phẩm</a>
+            </div>
+        }
+        else
+        {
+            <div class="product-grid cat-grid">
+                @foreach (var sp in Model.SanPham)
+                {
+                    @Html.Partial("_TheSanPham", sp)
+                }
+            </div>
+        }
+
+        @if (Model.SoTrang > 1)
+        {
+            var cacTrang = new List<int> { 1, Model.SoTrang };
+            for (var p = Math.Max(1, Model.Trang - 2); p <= Math.Min(Model.SoTrang, Model.Trang + 2); p++)
+            {
+                cacTrang.Add(p);
+            }
+            var danhSachTrang = cacTrang.Distinct().OrderBy(p => p).ToList();
+            <nav class="paging catalog-paging" aria-label="Trang sản phẩm">
+                @if (Model.Trang > 1)
+                {
+                    <a class="paging-link" data-ajax-scroll="true" href="@linkTrang(Model.Trang - 1)" aria-label="Trang trước"><i class="bi bi-chevron-left" aria-hidden="true"></i> Trước</a>
+                }
+                @{
+                    int? trangTruoc = null;
+                }
+                @foreach (var p in danhSachTrang)
+                {
+                    if (trangTruoc.HasValue && p - trangTruoc.Value > 2)
+                    {
+                        <span class="paging-ellipsis" aria-hidden="true">…</span>
+                    }
+                    else if (trangTruoc.HasValue && p - trangTruoc.Value == 2)
+                    {
+                        var giua = trangTruoc.Value + 1;
+                        <a class="paging-link" data-ajax-scroll="true" href="@linkTrang(giua)">@giua</a>
+                    }
+
+                    if (p == Model.Trang)
+                    {
+                        <span class="paging-current" aria-current="page">@p</span>
+                    }
+                    else
+                    {
+                        <a class="paging-link" data-ajax-scroll="true" href="@linkTrang(p)">@p</a>
+                    }
+                    trangTruoc = p;
+                }
+                @if (Model.Trang < Model.SoTrang)
+                {
+                    <a class="paging-link" data-ajax-scroll="true" href="@linkTrang(Model.Trang + 1)" aria-label="Trang sau">Sau <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                }
+            </nav>
+        }
+    </section>
+</div>
+</div>

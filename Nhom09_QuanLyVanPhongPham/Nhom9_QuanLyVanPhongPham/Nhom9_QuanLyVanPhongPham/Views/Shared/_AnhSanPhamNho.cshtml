@@ -1,0 +1,15 @@
+﻿@model AnhSanPhamNho
+@{
+    const string anhMacDinh = "~/Content/Images/van-phong-pham.svg";
+    var minhHoa = string.IsNullOrWhiteSpace(Model.HinhAnh) || Model.HinhAnh == anhMacDinh;
+}
+<span class="product-thumb @(minhHoa ? "product-thumb-placeholder" : "")" title="@(minhHoa ? "Ảnh minh họa" : null)">
+    @if (minhHoa && Model.MaLoai.HasValue)
+    {
+        @Html.Partial("_AnhDanhMuc", Model.MaLoai.Value)
+    }
+    else
+    {
+        <img src="@Url.Content(minhHoa ? anhMacDinh : Model.HinhAnh)" alt="" loading="lazy" decoding="async" />
+    }
+</span>

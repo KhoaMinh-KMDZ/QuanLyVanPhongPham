@@ -1,0 +1,244 @@
+﻿@model DanhSachKhoHangQuanTri
+@{
+    ViewBag.Title = "Kho hàng";
+    var danhMuc = ((IEnumerable<LoaiSanPham>)ViewBag.DanhMuc ?? Enumerable.Empty<LoaiSanPham>()).ToList();
+    var tenLoaiDangChon = Model.MaLoai.HasValue
+        ? danhMuc.Where(l => l.MaLoai == Model.MaLoai.Value).Select(l => l.TenLoai).FirstOrDefault()
+        : null;
+    var coLoc = !string.IsNullOrEmpty(Model.TuKhoa) || Model.MaLoai.HasValue || !string.IsNullOrEmpty(Model.MucTon);
+    var laAdmin = ViewBag.LaAdmin is bool && (bool)ViewBag.LaAdmin;
+    var soPhieuChoDuyet = ViewBag.SoPhieuChoDuyet is int ? (int)ViewBag.SoPhieuChoDuyet : 0;
+
+    Func<string, int?, string, int?, string> taoUrl = (tk, ml, mt, tr) => Url.Action("Index", "KhoHang", new
+    {
+        tuKhoa = string.IsNullOrEmpty(tk) ? null : tk,
+        maLoai = ml,
+        mucTon = string.IsNullOrEmpty(mt) ? null : mt,
+        trang = tr.HasValue && tr.Value > 1 ? tr : null
+    });
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>
+            <span>Kho hàng</span>
+            <span class="admin-badge is-neutral">@Model.TongKetQua mã hàng</span>
+        </h1>
+        <p class="admin-page-sub">Theo dõi tồn kho thực tế, phát hiện hàng sắp hết và nhập bổ sung.</p>
+    </div>
+</div>
+
+<div class="kho-nav-row">
+    <nav class="admin-tabs" aria-label="Lọc nhanh theo mức tồn kho">
+        <a class="admin-tab @(string.IsNullOrEmpty(Model.MucTon) ? "is-active" : "")"
+           href="@taoUrl(Model.TuKhoa, Model.MaLoai, null, 1)"
+           aria-current="@(string.IsNullOrEmpty(Model.MucTon) ? "page" : null)">
+            <span>Tất cả</span><span class="admin-tab-count">@Model.TongTatCa</span>
+        </a>
+        <a class="admin-tab @(Model.MucTon == "sap-het" ? "is-active" : "")"
+           href="@taoUrl(Model.TuKhoa, Model.MaLoai, "sap-het", 1)"
+           aria-current="@(Model.MucTon == "sap-het" ? "page" : null)">
+            <span>Sắp hết (≤ 5)</span><span class="admin-tab-count">@Model.SoSapHet</span>
+        </a>
+        <a class="admin-tab @(Model.MucTon == "het-hang" ? "is-active" : "")"
+           href="@taoUrl(Model.TuKhoa, Model.MaLoai, "het-hang", 1)"
+           aria-current="@(Model.MucTon == "het-hang" ? "page" : null)">
+            <span>Hết hàng (0)</span><span class="admin-tab-count">@Model.SoHetHang</span>
+        </a>
+    </nav>
+
+    <div class="kho-nav-actions">
+        @if (laAdmin)
+        {
+            <a class="kho-approve-btn" href="@Url.Action("DuyetNhap", "KhoHang", new { trangThai = soPhieuChoDuyet > 0 ? "ChoDuyet" : null })">
+                <i class="bi bi-clipboard2-check-fill" aria-hidden="true"></i>
+                <span>Duyệt nhập kho</span>
+                <span class="kho-approve-count">@soPhieuChoDuyet</span>
+                @if (soPhieuChoDuyet > 0)
+                {
+                    <span class="kho-approve-alert" title="Có @soPhieuChoDuyet phiếu nhập kho đang chờ duyệt">!</span>
+                }
+            </a>
+        }
+        else
+        {
+            <a class="admin-btn admin-btn-primary" href="@Url.Action("TaoPhieuNhap", "KhoHang")">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tạo phiếu nhập kho</span>
+            </a>
+            <a class="admin-btn admin-btn-secondary" href="@Url.Action("DuyetNhap", "KhoHang")">
+                <i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Phiếu đã gửi (@soPhieuChoDuyet)</span>
+            </a>
+        }
+    </div>
+</div>
+
+<div class="admin-toolbar-card">
+    @using (Html.BeginForm("Index", "KhoHang", FormMethod.Get, null))
+    {
+        if (!string.IsNullOrEmpty(Model.MucTon))
+        {
+            <input type="hidden" name="mucTon" value="@Model.MucTon" />
+        }
+        <div class="admin-toolbar-row">
+            <div class="admin-search-group">
+                <label for="tuKhoa">Tìm tên hoặc mã hàng</label>
+                <div class="admin-search-input-wrap">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" id="tuKhoa" name="tuKhoa" value="@Model.TuKhoa" placeholder="Tên sản phẩm hoặc mã hàng…" />
+                </div>
+            </div>
+            <div class="admin-filter-field">
+                <label for="maLoai">Danh mục</label>
+                @Html.DropDownList("maLoai", new SelectList(danhMuc, "MaLoai", "TenLoai", Model.MaLoai), "Tất cả danh mục")
+            </div>
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-funnel" aria-hidden="true"></i><span>Lọc</span>
+            </button>
+            @if (coLoc)
+            {
+                <a class="admin-btn admin-btn-ghost" href="@Url.Action("Index", "KhoHang")">Xóa lọc</a>
+            }
+        </div>
+    }
+
+    @if (coLoc)
+    {
+        <div class="admin-active-filters">
+            <span class="admin-active-label">Đang lọc:</span>
+            @if (!string.IsNullOrEmpty(Model.MucTon))
+            {
+                <a class="admin-filter-chip" href="@taoUrl(Model.TuKhoa, Model.MaLoai, null, 1)">
+                    <span>Mức tồn: @(Model.MucTon == "het-hang" ? "Hết hàng (0)" : "Sắp hết (≤ 5)")</span><i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            @if (!string.IsNullOrEmpty(Model.TuKhoa))
+            {
+                <a class="admin-filter-chip" href="@taoUrl(null, Model.MaLoai, Model.MucTon, 1)">
+                    <span>Từ khóa: "@Model.TuKhoa"</span><i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            @if (Model.MaLoai.HasValue)
+            {
+                <a class="admin-filter-chip" href="@taoUrl(Model.TuKhoa, null, Model.MucTon, 1)">
+                    <span>Danh mục: @(tenLoaiDangChon ?? ("#" + Model.MaLoai))</span><i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            <a class="admin-clear-filters" href="@Url.Action("Index", "KhoHang")">Xóa tất cả</a>
+        </div>
+    }
+</div>
+
+@if (Model.SanPham.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-boxes" aria-hidden="true"></i>
+        <h3>Không có mã hàng phù hợp</h3>
+        <p>Thử đổi từ khóa hoặc chọn tab Tất cả để xem toàn bộ kho hàng.</p>
+        @if (coLoc)
+        {
+            <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("Index", "KhoHang")">Xem toàn bộ kho</a>
+        }
+    </div>
+}
+else
+{
+    if (!laAdmin)
+    {
+        <div class="admin-bulk-bar has-selection" data-kho-bulk-bar hidden>
+            <div class="admin-bulk-info">
+                <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
+                <span>Đã chọn <strong data-kho-bulk-count>0</strong> sản phẩm để tạo phiếu yêu cầu nhập kho</span>
+            </div>
+            <div class="admin-bulk-actions">
+                <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-kho-clear>Bỏ chọn</button>
+                <a class="admin-btn admin-btn-primary admin-btn-sm" data-kho-bulk-link data-base-url="@Url.Action("TaoPhieuNhap", "KhoHang")" href="@Url.Action("TaoPhieuNhap", "KhoHang")">
+                    <i class="bi bi-send-check" aria-hidden="true"></i><span>Tạo phiếu nhập kho</span>
+                </a>
+            </div>
+        </div>
+    }
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    @if (!laAdmin)
+                    {
+                        <th scope="col" class="admin-col-check">
+                            <input type="checkbox" data-kho-select-all aria-label="Chọn tất cả sản phẩm trên trang để nhập kho" />
+                        </th>
+                    }
+                    <th scope="col">Mã hàng</th>
+                    <th scope="col">Sản phẩm</th>
+                    <th scope="col">Danh mục</th>
+                    <th scope="col" class="is-num">Tồn hiện tại</th>
+                    <th scope="col">Tình trạng</th>
+                    <th scope="col" class="admin-col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sp in Model.SanPham)
+                {
+                    var hetHang = sp.SoLuongTon == 0;
+                    var sapHet = sp.SoLuongTon > 0 && sp.SoLuongTon <= 5;
+                    <tr>
+                        @if (!laAdmin)
+                        {
+                            <td class="admin-col-check">
+                                <input type="checkbox" data-kho-check value="@sp.MaSanPham" aria-label="Chọn nhập kho @sp.TenSanPham" />
+                            </td>
+                        }
+                        <td><span class="admin-order-id">#@sp.MaSanPham</span></td>
+                        <td>
+                            <span class="admin-cell-primary">@sp.TenSanPham</span>
+                            @if (!sp.TrangThai)
+                            {
+                                <span class="admin-cell-sub">Đang ngừng bán</span>
+                            }
+                        </td>
+                        <td>@sp.Loai.TenLoai</td>
+                        <td class="is-num"><strong>@sp.SoLuongTon</strong></td>
+                        <td>
+                            @if (!sp.TrangThai)
+                            {
+                                <span class="admin-badge is-neutral">Ngừng bán</span>
+                            }
+                            else if (hetHang)
+                            {
+                                <span class="admin-badge is-danger"><span class="admin-badge-dot" aria-hidden="true"></span>Hết hàng</span>
+                            }
+                            else if (sapHet)
+                            {
+                                <span class="admin-badge is-warning"><span class="admin-badge-dot" aria-hidden="true"></span>Sắp hết</span>
+                            }
+                            else
+                            {
+                                <span class="admin-badge is-success"><span class="admin-badge-dot" aria-hidden="true"></span>Còn hàng</span>
+                            }
+                        </td>
+                        <td class="admin-col-actions">
+                            <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("LichSu", "KhoHang", new { id = sp.MaSanPham })">Nhập / Lịch sử</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @Html.Partial("_AdminPhanTrang", new PhanTrangQuanTri
+    {
+        TrangHienTai = Model.Trang,
+        TongTrang = Model.TongTrang,
+        TongMuc = Model.TongKetQua,
+        KichThuocTrang = Model.KichThuocTrang,
+        DonVi = "mã hàng",
+        TaoLienKet = tr => taoUrl(Model.TuKhoa, Model.MaLoai, Model.MucTon, tr)
+    })
+}
+
+@section scripts {
+    @if (!laAdmin)
+    {
+        <script src="@Url.Content("~/Scripts/nhap-kho.js")?v=1" defer></script>
+    }
+}

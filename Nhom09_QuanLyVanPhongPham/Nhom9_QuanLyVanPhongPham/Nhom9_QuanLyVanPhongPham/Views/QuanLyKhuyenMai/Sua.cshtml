@@ -1,0 +1,96 @@
+@model KhuyenMaiNhap
+@{
+    ViewBag.Title = ViewBag.MaKhuyenMai == null ? "Thêm khuyến mãi" : "Sửa khuyến mãi";
+    var sanPham = (IEnumerable<SanPham>)ViewBag.SanPham;
+    var daChon = new HashSet<int>(Model.MaSanPhamChon ?? new int[0]);
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "QuanLyKhuyenMai")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quản lý khuyến mãi</span></a>
+        </p>
+        <h1>@ViewBag.Title</h1>
+    </div>
+</div>
+
+@using (Html.BeginForm("Sua", "QuanLyKhuyenMai", new { id = (int?)ViewBag.MaKhuyenMai }, FormMethod.Post, new { @class = "admin-form-card" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="admin-form-body">
+        @Html.ValidationSummary(true)
+
+        <div class="admin-form-grid">
+            <div class="field">
+                @Html.LabelFor(m => m.TenKhuyenMai)
+                @Html.TextBoxFor(m => m.TenKhuyenMai, new { required = "required", maxlength = "200" })
+                @Html.ValidationMessageFor(m => m.TenKhuyenMai)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.PhanTramGiam)
+                @Html.TextBoxFor(m => m.PhanTramGiam, "{0:0.##}", new { inputmode = "decimal", required = "required" })
+                @Html.ValidationMessageFor(m => m.PhanTramGiam)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.NgayBatDau)
+                @Html.TextBoxFor(m => m.NgayBatDau, "{0:yyyy-MM-ddTHH:mm}", new { type = "datetime-local", required = "required" })
+                @Html.ValidationMessageFor(m => m.NgayBatDau)
+            </div>
+            <div class="field">
+                @Html.LabelFor(m => m.NgayKetThuc)
+                @Html.TextBoxFor(m => m.NgayKetThuc, "{0:yyyy-MM-ddTHH:mm}", new { type = "datetime-local", required = "required" })
+                @Html.ValidationMessageFor(m => m.NgayKetThuc)
+            </div>
+            <div class="field is-full">
+                @Html.LabelFor(m => m.MoTa)
+                @Html.TextAreaFor(m => m.MoTa, new { rows = "3", maxlength = "500" })
+                @Html.ValidationMessageFor(m => m.MoTa)
+            </div>
+            <div class="field is-full">
+                <label class="admin-check-row">
+                    @Html.CheckBoxFor(m => m.TrangThai)
+                    <span>Kích hoạt khuyến mãi</span>
+                </label>
+            </div>
+        </div>
+
+        <fieldset class="admin-promo-box" data-promo-products>
+            <legend>Sản phẩm áp dụng</legend>
+            <div class="admin-promo-controls">
+                <label>
+                    Tìm sản phẩm
+                    <input type="search" data-promo-search placeholder="Nhập tên sản phẩm…" />
+                </label>
+                <label>
+                    Danh mục
+                    <select data-promo-category>
+                        <option value="">Tất cả danh mục</option>
+                        @foreach (var loai in (IEnumerable<LoaiSanPham>)ViewBag.DanhMuc)
+                        {
+                            <option value="@loai.MaLoai">@loai.TenLoai</option>
+                        }
+                    </select>
+                </label>
+                <button class="admin-btn admin-btn-secondary admin-btn-sm" type="button" data-promo-select-visible>Chọn tất cả đang hiện</button>
+                <span class="admin-promo-count" aria-live="polite" data-promo-count></span>
+            </div>
+            <div class="admin-promo-list">
+                @foreach (var sp in sanPham)
+                {
+                    <label data-promo-row data-category="@sp.MaLoai">
+                        <input type="checkbox" name="MaSanPhamChon" value="@sp.MaSanPham" checked="@(daChon.Contains(sp.MaSanPham))" />
+                        <span>@sp.TenSanPham</span>
+                    </label>
+                }
+            </div>
+            @Html.ValidationMessageFor(m => m.MaSanPhamChon)
+        </fieldset>
+    </div>
+
+    <div class="admin-form-footer">
+        <button class="admin-btn admin-btn-primary" type="submit">
+            <i class="bi bi-check2" aria-hidden="true"></i><span>Lưu khuyến mãi</span>
+        </button>
+        <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "QuanLyKhuyenMai")">Hủy</a>
+    </div>
+}

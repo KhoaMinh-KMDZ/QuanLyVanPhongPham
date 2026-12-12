@@ -1,0 +1,90 @@
+@model IReadOnlyList<KhuyenMai>
+@{ ViewBag.Title = "Quản lý khuyến mãi"; }
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>
+            <span>Quản lý khuyến mãi</span>
+            <span class="admin-badge is-neutral">@Model.Count chương trình</span>
+        </h1>
+        <p class="admin-page-sub">Thiết lập mức giảm phần trăm theo sản phẩm và khung thời gian áp dụng.</p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-primary" href="@Url.Action("Sua", "QuanLyKhuyenMai")">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Thêm khuyến mãi</span>
+        </a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-percent" aria-hidden="true"></i>
+        <h3>Chưa có chương trình khuyến mãi</h3>
+        <p>Tạo chương trình mới để áp dụng giá ưu đãi cho các sản phẩm.</p>
+    </div>
+}
+else
+{
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Chương trình</th>
+                    <th scope="col" class="is-num">Giảm giá</th>
+                    <th scope="col">Thời gian áp dụng</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="admin-col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var km in Model)
+                {
+                    var now = DateTime.Now;
+                    var dangDienRa = km.TrangThai && km.NgayBatDau <= now && km.NgayKetThuc >= now;
+                    var daKetThuc = km.NgayKetThuc < now;
+                    <tr>
+                        <td>
+                            <span class="admin-cell-primary">@km.TenKhuyenMai</span>
+                            @if (!string.IsNullOrWhiteSpace(km.MoTa))
+                            {
+                                <span class="admin-cell-sub">@km.MoTa</span>
+                            }
+                        </td>
+                        <td class="is-num"><span class="admin-badge is-accent">-@km.PhanTramGiam.ToString("0.##")%</span></td>
+                        <td>@km.NgayBatDau.ToString("dd/MM/yyyy HH:mm") – @km.NgayKetThuc.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (!km.TrangThai)
+                            {
+                                <span class="admin-badge is-neutral"><span class="admin-badge-dot" aria-hidden="true"></span>Đã tắt</span>
+                            }
+                            else if (daKetThuc)
+                            {
+                                <span class="admin-badge is-danger"><span class="admin-badge-dot" aria-hidden="true"></span>Hết hạn</span>
+                            }
+                            else if (dangDienRa)
+                            {
+                                <span class="admin-badge is-success"><span class="admin-badge-dot" aria-hidden="true"></span>Đang chạy</span>
+                            }
+                            else
+                            {
+                                <span class="admin-badge is-info"><span class="admin-badge-dot" aria-hidden="true"></span>Sắp diễn ra</span>
+                            }
+                        </td>
+                        <td class="admin-col-actions">
+                            <div class="admin-row-actions">
+                                <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("Sua", "QuanLyKhuyenMai", new { id = km.MaKhuyenMai })">Sửa</a>
+                                @using (Html.BeginForm("Xoa", "QuanLyKhuyenMai", new { id = km.MaKhuyenMai }, FormMethod.Post,
+                                    new { data_confirm = "Bạn muốn xóa khuyến mãi \"" + km.TenKhuyenMai + "\"?", data_confirm_label = "Xóa khuyến mãi" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button class="admin-btn admin-btn-danger-outline admin-btn-sm" type="submit">Xóa</button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

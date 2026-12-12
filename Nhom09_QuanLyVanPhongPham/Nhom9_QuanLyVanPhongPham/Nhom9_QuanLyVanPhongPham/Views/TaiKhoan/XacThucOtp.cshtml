@@ -1,0 +1,99 @@
+@{
+    ViewBag.Title = "Xác thực mã OTP";
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+    var tenDangNhap = ViewBag.TenDangNhap as string;
+    var emailChe = ViewBag.EmailChe as string;
+    var maOtpGiaLap = ViewBag.MaOtpGiaLap as string;
+    var thongBaoOtp = TempData["ThongBaoOtp"] as string;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=3" rel="stylesheet" />
+}
+
+<div class="auth-shell">
+    <section class="auth-split" aria-labelledby="auth-title">
+        <div class="auth-art" aria-hidden="true">
+            <span class="auth-art-mark">G</span>
+            <h2>Xác thực<br />mã OTP.</h2>
+            <p>Nhập đúng mã xác thực gồm 6 chữ số để mở bước tạo mật khẩu mới cho tài khoản <strong>@tenDangNhap</strong>.</p>
+            <div class="auth-art-note">
+                <i class="bi bi-key"></i>
+                <span>Mã xác thực chỉ sử dụng một lần</span>
+            </div>
+        </div>
+
+        <div class="auth-content">
+            <ol class="auth-steps" aria-label="Tiến trình khôi phục mật khẩu">
+                <li class="is-done"><span><i class="bi bi-check-lg" aria-hidden="true"></i></span>Tài khoản</li>
+                <li class="is-active"><span>2</span>Xác thực OTP</li>
+                <li><span>3</span>Đổi mật khẩu</li>
+            </ol>
+
+            <div class="auth-head">
+                <h1 id="auth-title">Nhập mã xác thực OTP</h1>
+                <p class="auth-desc">
+                    Hệ thống đã phát hành mã OTP xác thực cho tài khoản <strong>@tenDangNhap</strong>
+                    @if (!string.IsNullOrEmpty(emailChe))
+                    {
+                        <text>(@emailChe)</text>
+                    }.
+                </p>
+            </div>
+
+            <div class="auth-otp-demo" role="note">
+                <div class="auth-otp-demo-label">
+                    <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                    <span>Mã OTP giả lập (dùng để kiểm thử)</span>
+                </div>
+                <strong class="auth-otp-demo-code">@maOtpGiaLap</strong>
+            </div>
+
+            @if (!string.IsNullOrEmpty(thongBaoOtp))
+            {
+                <div class="auth-status" role="status">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>@thongBaoOtp</span>
+                </div>
+            }
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @using (Html.BeginForm("XacThucOtp", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="auth-field">
+                    <label for="maOtp">Mã OTP (6 chữ số)</label>
+                    <input id="maOtp" name="maOtp" class="auth-otp-input" maxlength="6" inputmode="numeric" pattern="[0-9]{6}"
+                           autocomplete="one-time-code" required autofocus placeholder="Nhập 6 chữ số OTP" />
+                </div>
+
+                <button class="button auth-submit" type="submit">Xác nhận</button>
+            }
+
+            <div class="auth-otp-resend">
+                @using (Html.BeginForm("GuiLaiOtp", "TaiKhoan", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="auth-resend-btn">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                        <span>Gửi lại mã OTP mới</span>
+                    </button>
+                }
+            </div>
+
+            <div class="auth-links">
+                <p>@Html.ActionLink("Đổi tài khoản khác", "QuenMatKhau")</p>
+                <p>@Html.ActionLink("Về trang đăng nhập", "DangNhap")</p>
+            </div>
+        </div>
+    </section>
+</div>

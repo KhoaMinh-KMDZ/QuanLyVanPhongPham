@@ -1,0 +1,227 @@
+﻿@model TongQuanQuanTri
+@{
+    ViewBag.Title = "Tổng quan";
+    var tong7Ngay = Model.DoanhThu7Ngay != null ? Model.DoanhThu7Ngay.Sum(d => d.TongTien) : 0m;
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>Tổng quan</h1>
+        <p class="admin-page-sub">Tình hình kinh doanh và việc cần xử lý ngày @Model.KyHomNay.</p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-primary" href="@Url.Action("Index", "QuanLyDonHang", new { trangThai = TrangThaiDonHang.ChoXacNhan })">
+            <i class="bi bi-receipt" aria-hidden="true"></i><span>Xử lý đơn hàng</span>
+        </a>
+        <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "DoanhThu")">
+            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Doanh thu</span>
+        </a>
+    </div>
+</div>
+
+<section class="admin-kpi-grid" aria-label="Chỉ số tổng quan">
+    <a class="admin-kpi-card"
+       href="@Url.Action("Index", "QuanLyDonHang", new { trangThai = TrangThaiDonHang.ChoXacNhan })">
+        <div class="admin-kpi-top">
+            <span>Đơn chờ xử lý</span>
+            <span class="admin-kpi-icon is-orange" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+        </div>
+        <strong class="admin-kpi-value">@Model.ChoXuLy</strong>
+        <div class="admin-kpi-foot">
+            <span>Chờ xác nhận &amp; giao hàng</span>
+        </div>
+    </a>
+
+    <a class="admin-kpi-card"
+       href="@Url.Action("Index", "KhoHang", new { mucTon = "sap-het" })">
+        <div class="admin-kpi-top">
+            <span>Hàng sắp hết (≤ 5)</span>
+            <span class="admin-kpi-icon is-red" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+        </div>
+        <strong class="admin-kpi-value">@Model.SapHet</strong>
+        <div class="admin-kpi-foot">
+            <span>@(Model.HetHang > 0 ? (Model.HetHang + " mã đã hết hàng") : "Cần theo dõi kho")</span>
+        </div>
+    </a>
+
+    <a class="admin-kpi-card" href="@Url.Action("Index", "DoanhThu")">
+        <div class="admin-kpi-top">
+            <span>Doanh thu hôm nay</span>
+            <span class="admin-kpi-icon is-green" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+        </div>
+        <strong class="admin-kpi-value">@Model.DoanhThuHomNay.ToString("#,0.##") đ</strong>
+        <div class="admin-kpi-foot">
+            <span>Tháng này: @Model.DoanhThuThang.ToString("#,0.##") đ</span>
+        </div>
+    </a>
+
+    <a class="admin-kpi-card" href="@Url.Action("Index", "QuanLyDonHang")">
+        <div class="admin-kpi-top">
+            <span>Đơn hoàn thành hôm nay</span>
+            <span class="admin-kpi-icon is-navy" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+        </div>
+        <strong class="admin-kpi-value">@Model.SoDonHomNay</strong>
+        <div class="admin-kpi-foot">
+            <span>Tháng này: @Model.SoDonThang đơn</span>
+        </div>
+    </a>
+</section>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2><i class="bi bi-bar-chart-line" aria-hidden="true"></i>Doanh thu 7 ngày gần nhất</h2>
+            <small>Tổng 7 ngày: <strong>@tong7Ngay.ToString("#,0.##") đ</strong> (đơn hoàn thành)</small>
+        </div>
+        <a class="admin-card-link" href="@Url.Action("Index", "DoanhThu")">Chi tiết doanh thu →</a>
+    </div>
+    <div class="admin-card-body">
+        @if (Model.DoanhThu7Ngay != null && Model.DoanhThu7Ngay.Count > 0)
+        {
+            <div class="admin-chart-wrap">
+                <canvas id="bieu-do-tong-quan" aria-label="Biểu đồ doanh thu 7 ngày gần nhất" role="img"></canvas>
+            </div>
+            <table class="visually-hidden" aria-label="Số liệu doanh thu 7 ngày gần nhất">
+                <tbody>
+                    @foreach (var ngay in Model.DoanhThu7Ngay)
+                    {
+                        <tr data-dashboard-label="@ngay.Ky.ToString("dd/MM")"
+                            data-dashboard-value="@ngay.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-dashboard-orders="@ngay.SoDon">
+                            <td>@ngay.Ky.ToString("dd/MM/yyyy")</td>
+                            <td>@ngay.SoDon đơn</td>
+                            <td>@ngay.TongTien.ToString("#,0.##") đ</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="admin-empty">
+                <p>Chưa có dữ liệu doanh thu trong 7 ngày gần nhất.</p>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="admin-grid-2" aria-label="Việc cần làm">
+    <section class="admin-card">
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-list-check" aria-hidden="true"></i>Việc cần làm · Đơn chờ xử lý</h2>
+                <small>Đơn đang chờ xác nhận gần nhất</small>
+            </div>
+            <a class="admin-card-link" href="@Url.Action("Index", "QuanLyDonHang")">Tất cả đơn →</a>
+        </div>
+        <div class="admin-card-body is-flush">
+            @if (Model.DonCanXuLy == null || Model.DonCanXuLy.Count == 0)
+            {
+                <div class="admin-empty">
+                    <i class="bi bi-check2-all" aria-hidden="true"></i>
+                    <h3>Không có đơn tồn đọng</h3>
+                    <p>Tất cả đơn mới đã được xác nhận hoặc chuyển giao.</p>
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Đơn</th>
+                                <th scope="col">Người nhận</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col" class="is-num">Tổng tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var don in Model.DonCanXuLy)
+                            {
+                                <tr>
+                                    <td>
+                                        <a class="admin-order-id" href="@Url.Action("ChiTiet", "QuanLyDonHang", new { id = don.MaDonHang })">#@don.MaDonHang</a>
+                                        <span class="admin-cell-sub">@don.NgayDat.ToString("dd/MM HH:mm")</span>
+                                    </td>
+                                    <td>
+                                        <span class="admin-cell-primary">@don.TenNguoiNhan</span>
+                                        <span class="admin-cell-sub">@don.SoDienThoaiNhan</span>
+                                    </td>
+                                    <td>
+                                        @{
+                                            var ttAdmin = don.TrangThai == TrangThaiDonHang.DaXacNhan ? TrangThaiDonHang.ChoXacNhan : don.TrangThai;
+                                        }
+                                        <span class="admin-badge is-@ttAdmin">
+                                            <span class="admin-badge-dot" aria-hidden="true"></span>
+                                            @TrangThaiDonHang.HienThi(ttAdmin)
+                                        </span>
+                                    </td>
+                                    <td class="is-num"><strong>@don.TongTien.ToString("#,0.##") đ</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="admin-card">
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-box-seam" aria-hidden="true"></i>Việc cần làm · Sản phẩm sắp hết</h2>
+                <small>Các mã đang bán có tồn kho ≤ 5</small>
+            </div>
+            <a class="admin-card-link" href="@Url.Action("Index", "KhoHang", new { mucTon = "sap-het" })">Xem kho (@Model.SapHet) →</a>
+        </div>
+        <div class="admin-card-body is-flush">
+            @if (Model.HangSapHet.Count == 0)
+            {
+                <div class="admin-empty">
+                    <i class="bi bi-boxes" aria-hidden="true"></i>
+                    <h3>Kho hàng ổn định</h3>
+                    <p>Hiện không có mặt hàng nào ở mức sắp hết.</p>
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Sản phẩm</th>
+                                <th scope="col" class="is-num">Tồn kho</th>
+                                <th scope="col" class="admin-col-actions">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sp in Model.HangSapHet)
+                            {
+                                var hetHang = sp.SoLuongTon == 0;
+                                <tr>
+                                    <td>
+                                        <span class="admin-cell-primary">@sp.TenSanPham</span>
+                                        <span class="admin-cell-sub">#@sp.MaSanPham @(sp.Loai != null ? "· " + sp.Loai.TenLoai : "")</span>
+                                    </td>
+                                    <td class="is-num">
+                                        <span class="admin-badge @(hetHang ? "is-danger" : "is-warning")">
+                                            @(hetHang ? "Hết hàng (0)" : "Còn " + sp.SoLuongTon)
+                                        </span>
+                                    </td>
+                                    <td class="admin-col-actions">
+                                        <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("LichSu", "KhoHang", new { id = sp.MaSanPham })">Nhập kho</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/lib/chart.umd.min.js")" defer></script>
+    <script src="@Url.Content("~/Scripts/bao-cao.js")?v=4" defer></script>
+}

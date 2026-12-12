@@ -1,0 +1,88 @@
+@model DatLaiMatKhauNhap
+@{
+    ViewBag.Title = "Đặt lại mật khẩu";
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=2" rel="stylesheet" />
+}
+
+<div class="auth-shell">
+    <section class="auth-split" aria-labelledby="auth-title">
+        <div class="auth-art" aria-hidden="true">
+            <span class="auth-art-mark">G</span>
+            <h2>Tạo mật khẩu<br />mới an toàn.</h2>
+            <p>Sau khi đặt lại mật khẩu thành công, các phiên đăng nhập cũ trên thiết bị khác sẽ tự động đăng xuất.</p>
+            <div class="auth-art-note">
+                <i class="bi bi-shield-lock"></i>
+                <span>Tối thiểu 8 ký tự, tối đa 128 ký tự</span>
+            </div>
+        </div>
+
+        <div class="auth-content">
+            <div class="auth-head">
+                <h1 id="auth-title">Đặt lại mật khẩu</h1>
+                <p class="auth-desc">Nhập mật khẩu mới cho tài khoản rồi đăng nhập lại.</p>
+            </div>
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @if (ViewBag.MaKhongHopLe != true)
+            {
+                using (Html.BeginForm("DatLaiMatKhau", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.Ma)
+
+                    <div class="auth-field">
+                        @Html.LabelFor(m => m.MatKhauMoi)
+                        <div class="password-field">
+                            @Html.PasswordFor(m => m.MatKhauMoi, new { autocomplete = "new-password", minlength = 8, maxlength = 128, required = "required", autofocus = "autofocus", data_pw_source = "true" })
+                            <button type="button" class="password-toggle" data-password-toggle="MatKhauMoi"
+                                    aria-label="Hiện mật khẩu mới" aria-pressed="false" hidden>
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <ul class="password-rules" aria-label="Quy tắc mật khẩu">
+                            <li data-pw-rule="min8"><i class="bi bi-circle" aria-hidden="true"></i><span>Tối thiểu 8 ký tự</span></li>
+                            <li data-pw-rule="max128"><i class="bi bi-circle" aria-hidden="true"></i><span>Không quá 128 ký tự</span></li>
+                        </ul>
+                        @Html.ValidationMessageFor(m => m.MatKhauMoi)
+                    </div>
+
+                    <div class="auth-field">
+                        @Html.LabelFor(m => m.NhapLai)
+                        <div class="password-field">
+                            @Html.PasswordFor(m => m.NhapLai, new { autocomplete = "new-password", maxlength = 128, required = "required", data_pw_confirm = "true" })
+                            <button type="button" class="password-toggle" data-password-toggle="NhapLai"
+                                    aria-label="Hiện mật khẩu xác nhận" aria-pressed="false" hidden>
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p class="password-match" data-pw-match-status aria-live="polite"></p>
+                        @Html.ValidationMessageFor(m => m.NhapLai)
+                    </div>
+
+                    <button class="button auth-submit" type="submit">Đặt lại mật khẩu</button>
+                }
+            }
+
+            <div class="auth-links">
+                <p>@Html.ActionLink("Yêu cầu liên kết mới", "QuenMatKhau")</p>
+                <p>@Html.ActionLink("Về trang đăng nhập", "DangNhap")</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/tai-khoan.js")?v=1" defer></script>
+}

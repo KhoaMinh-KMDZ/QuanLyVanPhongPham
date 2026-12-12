@@ -1,0 +1,111 @@
+@model DonHang
+@{
+    var returnUrl = ViewBag.ReturnUrl as string;
+    var chiTietUrl = Url.Action("ChiTiet", "QuanLyDonHang", new { id = Model.MaDonHang, returnUrl });
+    var phieuUrl = Url.Action("PhieuGiaoHang", "QuanLyDonHang", new { id = Model.MaDonHang, returnUrl });
+    var tienHang = Model.TongTien - Model.PhiVanChuyen + Model.TienGiamTheoMa;
+    var ttAdmin = Model.TrangThai == TrangThaiDonHang.DaXacNhan ? TrangThaiDonHang.ChoXacNhan : Model.TrangThai;
+}
+<div class="admin-drawer-section">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.75rem;">
+        <span class="admin-badge is-@ttAdmin">
+            <span class="admin-badge-dot" aria-hidden="true"></span>
+            @TrangThaiDonHang.HienThi(ttAdmin)
+        </span>
+        <span class="admin-timeline-time">Đặt lúc @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</span>
+    </div>
+    <dl class="admin-dl">
+        <dt>Người nhận</dt><dd><strong>@Model.TenNguoiNhan</strong></dd>
+        <dt>Điện thoại</dt><dd>@Model.SoDienThoaiNhan</dd>
+        <dt>Địa chỉ</dt><dd>@Model.DiaChiNhan</dd>
+        @if (Model.NgayGiaoDuKien.HasValue)
+        {
+            <dt>Giao dự kiến</dt><dd>@Model.NgayGiaoDuKien.Value.ToString("dd/MM/yyyy")</dd>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
+        {
+            <dt>Ghi chú khách</dt><dd>@Model.GhiChu</dd>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChuNoiBo))
+        {
+            <dt>Ghi chú nội bộ</dt><dd>@Model.GhiChuNoiBo</dd>
+        }
+    </dl>
+</div>
+
+<div class="admin-drawer-section">
+    <h3>Sản phẩm trong đơn (@Model.ChiTiet.Sum(ct => ct.SoLuong))</h3>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Sản phẩm</th>
+                    <th scope="col" class="is-num">Số lượng</th>
+                    <th scope="col" class="is-num">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var dong in Model.ChiTiet.OrderBy(row => row.MaSanPham))
+                {
+                    <tr>
+                        <td>
+                            <span class="admin-cell-primary">@(dong.TenSanPhamLucDat ?? dong.SanPham.TenSanPham)</span>
+                            @if (!string.IsNullOrEmpty(dong.TenTuyChonLucDat))
+                            {
+                                <span class="admin-cell-sub">@dong.TenTuyChonLucDat</span>
+                            }
+                            <span class="admin-cell-sub">@dong.DonGia.ToString("#,0.##") đ / @(dong.SanPham == null ? "sp" : dong.SanPham.DonViTinh)</span>
+                        </td>
+                        <td class="is-num">@dong.SoLuong @(dong.SanPham == null ? null : dong.SanPham.DonViTinh)</td>
+                        <td class="is-num"><strong>@((dong.SoLuong * dong.DonGia).ToString("#,0.##")) đ</strong></td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><th scope="row" colspan="2">Tiền hàng</th><td class="is-num">@tienHang.ToString("#,0.##") đ</td></tr>
+                @if (Model.TienGiamTheoMa > 0)
+                {
+                    <tr><th scope="row" colspan="2">Mã @Model.MaGiamGiaLucDat</th><td class="is-num">−@Model.TienGiamTheoMa.ToString("#,0.##") đ</td></tr>
+                }
+                <tr><th scope="row" colspan="2">Phí giao hàng</th><td class="is-num">@Model.PhiVanChuyen.ToString("#,0.##") đ</td></tr>
+                <tr><th scope="row" colspan="2">Tổng thanh toán</th><td class="is-num"><strong>@Model.TongTien.ToString("#,0.##") đ</strong></td></tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@if (Model.LichSu != null && Model.LichSu.Count > 0)
+{
+    <div class="admin-drawer-section">
+        <h3>Lịch sử trạng thái</h3>
+        <ol class="admin-timeline">
+            @foreach (var moc in Model.LichSu.OrderBy(row => row.ThoiDiem).ThenBy(row => row.MaLichSu))
+            {
+                var nguoi = moc.NguoiThucHien;
+                var vaiTro = nguoi == null ? "Hệ thống" : (nguoi.VaiTro ? "Quản trị viên" : (nguoi.LaNhanVien ? "Nhân viên" : "Khách hàng"));
+                <li>
+                    <div class="admin-timeline-head">
+                        <span class="admin-badge is-@moc.TrangThai">@TrangThaiDonHang.HienThi(moc.TrangThai)</span>
+                        <span class="admin-timeline-time">@moc.ThoiDiem.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <p class="admin-timeline-actor">
+                        @vaiTro: <strong>@(nguoi != null ? nguoi.HoTen : "Không rõ")</strong>@(nguoi != null && !string.IsNullOrWhiteSpace(nguoi.SoDienThoai) ? " · SĐT: " + nguoi.SoDienThoai : "")
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(moc.LyDo))
+                    {
+                        <p class="admin-timeline-reason">Lý do hủy: @moc.LyDo</p>
+                    }
+                </li>
+            }
+        </ol>
+    </div>
+}
+
+<div class="admin-drawer-foot">
+    <a class="admin-btn admin-btn-primary" href="@chiTietUrl">
+        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>Mở chi tiết đầy đủ</span>
+    </a>
+    <a class="admin-btn admin-btn-secondary" href="@phieuUrl">
+        <i class="bi bi-printer" aria-hidden="true"></i><span>Phiếu giao hàng</span>
+    </a>
+</div>

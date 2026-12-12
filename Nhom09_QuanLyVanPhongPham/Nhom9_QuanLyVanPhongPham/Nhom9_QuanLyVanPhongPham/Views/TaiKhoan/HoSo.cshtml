@@ -1,0 +1,101 @@
+﻿@model HoSoKhach
+@{
+    ViewBag.Title = "Hồ sơ khách hàng";
+    var tk = ViewBag.TaiKhoanHienTai as TaiKhoan;
+    var tongSoDon = ViewBag.TongSoDon != null ? (int)ViewBag.TongSoDon : 0;
+    var soDonGanDay = ViewBag.SoDonGanDay != null ? (int)ViewBag.SoDonGanDay : 0;
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=2" rel="stylesheet" />
+}
+
+<div class="profile-wrap">
+    <div class="profile-head">
+        <h1>Hồ sơ của bạn</h1>
+        <p>Quản lý thông tin giao hàng, theo dõi đơn gần đây và cập nhật mật khẩu.</p>
+    </div>
+
+    <div class="profile-layout">
+        <section class="profile-card" aria-labelledby="thong-tin-ca-nhan">
+            <h2 id="thong-tin-ca-nhan"><i class="bi bi-person-vcard" aria-hidden="true"></i><span>Thông tin cá nhân</span></h2>
+
+            @if (tk != null)
+            {
+                <div class="profile-meta">
+                    <div>
+                        <span>Tên đăng nhập</span>
+                        <strong>@tk.TenDangNhap</strong>
+                    </div>
+                    <div>
+                        <span>Email</span>
+                        <strong>@tk.Email</strong>
+                    </div>
+                </div>
+            }
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @using (Html.BeginForm("HoSo", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.HoTen)
+                    @Html.TextBoxFor(m => m.HoTen, new { maxlength = "100", required = "required", autocomplete = "name" })
+                    @Html.ValidationMessageFor(m => m.HoTen)
+                </div>
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.SoDienThoai)
+                    @Html.TextBoxFor(m => m.SoDienThoai, new { type = "tel", maxlength = "15", autocomplete = "tel" })
+                    @Html.ValidationMessageFor(m => m.SoDienThoai)
+                </div>
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.DiaChi)
+                    @Html.TextBoxFor(m => m.DiaChi, new { maxlength = "255", autocomplete = "street-address" })
+                    @Html.ValidationMessageFor(m => m.DiaChi)
+                </div>
+
+                <button class="button auth-submit" type="submit">Lưu hồ sơ</button>
+            }
+        </section>
+
+        <div class="profile-side">
+            <section class="profile-card is-warm" aria-labelledby="don-hang-gan-day">
+                <h2 id="don-hang-gan-day"><i class="bi bi-bag-check" aria-hidden="true"></i><span>Đơn hàng gần đây</span></h2>
+                <div class="profile-stats">
+                    <div class="profile-stat">
+                        <strong>@soDonGanDay</strong>
+                        <span>Đơn trong 30 ngày qua</span>
+                    </div>
+                    <div class="profile-stat">
+                        <strong>@tongSoDon</strong>
+                        <span>Tổng số đơn đã đặt</span>
+                    </div>
+                </div>
+                <div class="profile-actions">
+                    <a class="button auth-submit" style="margin:0;" href="@Url.Action("Index", "DonHang")">Đơn của tôi →</a>
+                    <a class="button secondary" href="@Url.Action("Index", "YeuThich")">Sản phẩm yêu thích</a>
+                </div>
+            </section>
+
+            <section class="profile-card" aria-labelledby="bao-mat-mat-khau">
+                <h2 id="bao-mat-mat-khau"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>Đổi mật khẩu</span></h2>
+                <p class="auth-desc" style="margin-bottom:.95rem;">Nên đổi mật khẩu định kỳ hoặc khi bạn nghi ngờ có thiết bị lạ đăng nhập.</p>
+                <a class="button secondary" style="width:100%;text-align:center;" href="@Url.Action("DoiMatKhau", "TaiKhoan")">
+                    Đổi mật khẩu
+                </a>
+            </section>
+        </div>
+    </div>
+</div>

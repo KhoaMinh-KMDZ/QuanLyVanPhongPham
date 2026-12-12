@@ -1,0 +1,65 @@
+@{
+    ViewBag.Title = "Quên mật khẩu";
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=3" rel="stylesheet" />
+}
+
+<div class="auth-shell">
+    <section class="auth-split" aria-labelledby="auth-title">
+        <div class="auth-art" aria-hidden="true">
+            <span class="auth-art-mark">G</span>
+            <h2>Khôi phục<br />quyền truy cập.</h2>
+            <p>Xác thực nhanh bằng mã OTP 6 chữ số để đặt lại mật khẩu an toàn cho tài khoản Góc Văn Phòng của bạn.</p>
+            <div class="auth-art-note">
+                <i class="bi bi-shield-check"></i>
+                <span>Mã OTP có hiệu lực trong 10 phút</span>
+            </div>
+        </div>
+
+        <div class="auth-content">
+            <ol class="auth-steps" aria-label="Tiến trình khôi phục mật khẩu">
+                <li class="is-active"><span>1</span>Tài khoản</li>
+                <li><span>2</span>Xác thực OTP</li>
+                <li><span>3</span>Đổi mật khẩu</li>
+            </ol>
+
+            <div class="auth-head">
+                <h1 id="auth-title">Quên mật khẩu</h1>
+                <p class="auth-desc">Nhập email hoặc tên đăng nhập gắn với tài khoản để nhận mã xác thực OTP.</p>
+            </div>
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @using (Html.BeginForm("QuenMatKhau", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="auth-field">
+                    <label for="taiKhoan">Email hoặc tên đăng nhập</label>
+                    <input id="taiKhoan" name="taiKhoan" value="@(ViewBag.TaiKhoanNhap as string)" maxlength="150" autocomplete="username" required autofocus placeholder="ban@example.com hoặc tên đăng nhập" />
+                </div>
+
+                <button class="button auth-submit" type="submit">Tiếp tục nhận mã OTP</button>
+            }
+
+            <div class="auth-links">
+                <p>@Html.ActionLink("Về trang đăng nhập", "DangNhap")</p>
+                <p>
+                    <a class="auth-home-link" href="@Url.Action("Index", "TrangChu")">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Về trang chủ</span>
+                    </a>
+                </p>
+            </div>
+        </div>
+    </section>
+</div>

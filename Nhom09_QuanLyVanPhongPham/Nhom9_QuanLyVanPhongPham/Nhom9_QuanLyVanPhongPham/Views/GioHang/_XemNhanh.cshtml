@@ -1,0 +1,45 @@
+﻿@model GioHang
+@{ var stt = 0; }
+<details class="menu cart-preview" data-cart-preview data-url="@Url.Action("XemNhanh", "GioHang")">
+    <summary class="cart-link"><i class="bi bi-bag" aria-hidden="true"></i> Giỏ hàng <span data-cart-count>@Model.TongSoLuong</span></summary>
+    <div class="menu-links mini-cart">
+        @if (Model.Dong.Count == 0)
+        {
+            <p>Giỏ hàng đang trống.</p>
+        }
+        else
+        {
+            <ol class="tom-tat-san-pham">
+                @foreach (var dong in Model.Dong.Take(5))
+                {
+                    var hang = dong.MatHang;
+                    <li class="tom-tat-dong">
+                        <span class="line-number" aria-hidden="true">@(++stt).</span>
+                        @Html.Partial("_AnhSanPhamNho", hang == null ? new AnhSanPhamNho(null, null) : new AnhSanPhamNho(hang.HinhAnh, hang.MaLoai))
+                        <div>
+                            <span>@(hang == null ? "Sản phẩm #" + dong.MaSanPham : hang.TenSanPham)</span>
+                            @if (hang != null && hang.TenTuyChon != null) { <small>@hang.TenTuyChon</small> }
+                            <small>× @(dong.SoLuong)@(hang == null ? "" : " " + hang.DonViTinh + " · " + hang.GiaBan.ToString("#,0.##") + " đ")</small>
+                        </div>
+                        @if (hang != null)
+                        {
+                            <strong class="tom-tat-gia">@dong.ThanhTien.ToString("#,0.##") đ</strong>
+                        }
+                    </li>
+                }
+            </ol>
+            if (Model.Dong.Count > 5)
+            {
+                <small>Còn @(Model.Dong.Count - 5) dòng trong giỏ</small>
+            }
+        }
+        <p>Tổng tiền hàng <strong data-mini-total>@Model.TongTien.ToString("#,0.##") đ</strong></p>
+        <div class="cart-actions">
+            @Html.ActionLink("Xem giỏ", "Index", "GioHang", null, new { @class = "button secondary" })
+            @if (Model.CoTheDat)
+            {
+                @Html.ActionLink("Thanh toán", "DatHang", "DonHang", null, new { @class = "button" })
+            }
+        </div>
+    </div>
+</details>

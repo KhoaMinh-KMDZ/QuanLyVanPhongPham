@@ -1,0 +1,277 @@
+﻿@model BaoCaoDoanhThu
+@{
+    ViewBag.Title = "Doanh thu";
+    var kieu = new SelectList(new[] {
+        new { Ma = "ngay", Ten = "Theo ngày" },
+        new { Ma = "thang", Ten = "Theo tháng" }
+    }, "Ma", "Ten", Model.Theo);
+
+    var homNay = DateTime.Today;
+    var dauThangNay = new DateTime(homNay.Year, homNay.Month, 1);
+    var dauThangTruoc = dauThangNay.AddMonths(-1);
+    var cuoiThangTruoc = dauThangNay.AddDays(-1);
+    var tu7Ngay = homNay.AddDays(-6);
+    var tu30Ngay = homNay.AddDays(-29);
+
+    var tongDoanhThu = Model.Dong.Sum(row => row.TongTien);
+    var tongSoDon = Model.Dong.Sum(row => (long)row.SoDon);
+    var giaTriTrungBinh = tongSoDon > 0 ? Math.Round(tongDoanhThu / tongSoDon, 0) : 0m;
+    var tuNgayStr = Model.TuNgay.ToString("yyyy-MM-dd");
+    var denNgayStr = Model.DenNgay.ToString("yyyy-MM-dd");
+
+    Func<DateTime, DateTime, bool> laKhoang = (a, b) => Model.TuNgay.Date == a.Date && Model.DenNgay.Date == b.Date;
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>Doanh thu</h1>
+        <p class="admin-page-sub">
+            Kỳ báo cáo: <strong>@Model.TuNgay.ToString("dd/MM/yyyy") – @Model.DenNgay.ToString("dd/MM/yyyy")</strong> · Tính theo đơn hoàn thành.
+        </p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-secondary"
+           href="@Url.Action("Index", "DoanhThu", new { tuNgay = tuNgayStr, denNgay = denNgayStr, theo = Model.Theo, xuatCsv = true })">
+            <i class="bi bi-download" aria-hidden="true"></i><span>Xuất CSV</span>
+        </a>
+    </div>
+</div>
+
+<div class="admin-toolbar-card">
+    <div class="admin-preset-bar" aria-label="Chọn nhanh khoảng thời gian">
+        <span class="admin-active-label">Khoảng nhanh:</span>
+        <a class="admin-preset-chip @(laKhoang(homNay, homNay) ? "is-active" : "")"
+           href="@Url.Action("Index", "DoanhThu", new { tuNgay = homNay.ToString("yyyy-MM-dd"), denNgay = homNay.ToString("yyyy-MM-dd"), theo = "ngay" })">Hôm nay</a>
+        <a class="admin-preset-chip @(laKhoang(tu7Ngay, homNay) ? "is-active" : "")"
+           href="@Url.Action("Index", "DoanhThu", new { tuNgay = tu7Ngay.ToString("yyyy-MM-dd"), denNgay = homNay.ToString("yyyy-MM-dd"), theo = "ngay" })">7 ngày qua</a>
+        <a class="admin-preset-chip @(laKhoang(tu30Ngay, homNay) ? "is-active" : "")"
+           href="@Url.Action("Index", "DoanhThu", new { tuNgay = tu30Ngay.ToString("yyyy-MM-dd"), denNgay = homNay.ToString("yyyy-MM-dd"), theo = "ngay" })">30 ngày qua</a>
+        <a class="admin-preset-chip @(laKhoang(dauThangNay, homNay) ? "is-active" : "")"
+           href="@Url.Action("Index", "DoanhThu", new { tuNgay = dauThangNay.ToString("yyyy-MM-dd"), denNgay = homNay.ToString("yyyy-MM-dd"), theo = "ngay" })">Tháng này</a>
+        <a class="admin-preset-chip @(laKhoang(dauThangTruoc, cuoiThangTruoc) ? "is-active" : "")"
+           href="@Url.Action("Index", "DoanhThu", new { tuNgay = dauThangTruoc.ToString("yyyy-MM-dd"), denNgay = cuoiThangTruoc.ToString("yyyy-MM-dd"), theo = "ngay" })">Tháng trước</a>
+    </div>
+
+    @using (Html.BeginForm("Index", "DoanhThu", FormMethod.Get, null))
+    {
+        <div class="admin-toolbar-row">
+            <div class="admin-filter-field">
+                <label for="tuNgay">Từ ngày</label>
+                @Html.TextBox("tuNgay", tuNgayStr, new { type = "date", required = "required" })
+            </div>
+            <div class="admin-filter-field">
+                <label for="denNgay">Đến ngày</label>
+                @Html.TextBox("denNgay", denNgayStr, new { type = "date", required = "required" })
+            </div>
+            <div class="admin-filter-field">
+                <label for="theo">Hiển thị</label>
+                @Html.DropDownList("theo", kieu)
+            </div>
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-funnel" aria-hidden="true"></i><span>Xem báo cáo</span>
+            </button>
+        </div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div style="margin-top:.7rem;">@Html.ValidationSummary(false)</div>
+    }
+</div>
+
+@if (ViewData.ModelState.IsValid)
+{
+    <section class="admin-kpi-grid cols-3" aria-label="Tổng hợp kỳ báo cáo">
+        <div class="admin-kpi-card is-hero">
+            <div class="admin-kpi-top">
+                <span>Tổng doanh thu kỳ này</span>
+                <i class="bi bi-cash-coin" aria-hidden="true"></i>
+            </div>
+            <strong class="admin-kpi-value">@tongDoanhThu.ToString("#,0.##") đ</strong>
+            <div class="admin-kpi-foot">
+                <span>@Model.TuNgay.ToString("dd/MM/yyyy") – @Model.DenNgay.ToString("dd/MM/yyyy") · @tongSoDon đơn</span>
+            </div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-top">
+                <span>So với kỳ liền trước</span>
+                <span class="admin-kpi-icon is-navy" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></span>
+            </div>
+            @if (Model.KyTruoc.HasValue)
+            {
+                var chenhLech = tongDoanhThu - Model.KyTruoc.Value;
+                <strong class="admin-kpi-value">@chenhLech.ToString("+#,0.##;-#,0.##;0") đ</strong>
+                <div class="admin-kpi-foot">
+                    <span>Kỳ trước: @Model.KyTruoc.Value.ToString("#,0.##") đ</span>
+                    <span class="admin-badge @(chenhLech >= 0 ? "is-success" : "is-danger")">
+                        @(chenhLech >= 0 ? "Tăng / Bằng" : "Giảm")
+                    </span>
+                </div>
+            }
+            else
+            {
+                <strong class="admin-kpi-value">—</strong>
+                <div class="admin-kpi-foot"><span>Không có dữ liệu kỳ liền trước</span></div>
+            }
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-top">
+                <span>Giá trị trung bình / đơn</span>
+                <span class="admin-kpi-icon is-orange" aria-hidden="true"><i class="bi bi-receipt-cutoff"></i></span>
+            </div>
+            <strong class="admin-kpi-value">@giaTriTrungBinh.ToString("#,0.##") đ</strong>
+            <div class="admin-kpi-foot">
+                <span>Tổng đơn hoàn thành: @tongSoDon</span>
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.Dong.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-graph-up" aria-hidden="true"></i>
+        <h3>Chưa có đơn hoàn thành trong khoảng ngày này</h3>
+        <p>Thử chọn khoảng 30 ngày qua hoặc mở rộng ngày bắt đầu để xem biểu đồ và bảng số liệu.</p>
+    </div>
+}
+else
+{
+    <section class="admin-card">
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-bar-chart-fill" aria-hidden="true"></i>Biểu đồ tổng thanh toán</h2>
+                <small>Hiển thị @(Model.Theo == "thang" ? "theo tháng" : "theo ngày") · Đơn vị: VNĐ</small>
+            </div>
+        </div>
+        <div class="admin-card-body">
+            <div class="admin-chart-wrap is-tall">
+                <canvas id="bieu-do-doanh-thu" aria-label="Biểu đồ doanh thu theo kỳ" role="img"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <div class="admin-grid-2">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <h2><i class="bi bi-table" aria-hidden="true"></i>Chi tiết doanh thu theo kỳ</h2>
+            </div>
+            <div class="admin-card-body is-flush">
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Kỳ</th>
+                                <th scope="col" class="is-num">Đơn hoàn thành</th>
+                                <th scope="col" class="is-num">Doanh thu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Dong)
+                            {
+                                var nhanKy = row.Ky.ToString(Model.Theo == "thang" ? "MM/yyyy" : "dd/MM/yyyy");
+                                <tr data-revenue-label="@nhanKy"
+                                    data-revenue-value="@row.TongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                    <td class="admin-cell-primary">@nhanKy</td>
+                                    <td class="is-num">@row.SoDon</td>
+                                    <td class="is-num"><strong>@row.TongTien.ToString("#,0.##") đ</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row">Tổng cộng</th>
+                                <td class="is-num"><strong>@tongSoDon</strong></td>
+                                <td class="is-num"><strong>@tongDoanhThu.ToString("#,0.##") đ</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        @if (Model.TheoLoai.Count > 0)
+        {
+            <section class="admin-card">
+                <div class="admin-card-head">
+                    <div>
+                        <h2><i class="bi bi-tags" aria-hidden="true"></i>Tiền hàng theo danh mục</h2>
+                        <small>Giá sau giảm sản phẩm, trước mã giảm đơn &amp; phí giao</small>
+                    </div>
+                </div>
+                <div class="admin-card-body is-flush">
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Danh mục hiện tại</th>
+                                    <th scope="col" class="is-num">Tiền hàng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.TheoLoai)
+                                {
+                                    <tr>
+                                        <td class="admin-cell-primary">@row.TenLoai</td>
+                                        <td class="is-num"><strong>@row.TienHang.ToString("#,0.##") đ</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+    </div>
+}
+
+<section class="admin-card" style="margin-top: 1.15rem;">
+    <div class="admin-card-head">
+        <div>
+            <h2><i class="bi bi-trophy" aria-hidden="true"></i>Top 10 sản phẩm bán chạy</h2>
+            <small>Gom các phân loại về sản phẩm chính trong kỳ đang chọn</small>
+        </div>
+    </div>
+    <div class="admin-card-body is-flush">
+        @if (Model.TopSanPham.Count == 0)
+        {
+            <div class="admin-empty">
+                <p>Kỳ này chưa có sản phẩm trong đơn hoàn thành.</p>
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width: 110px;">Mã sản phẩm</th>
+                            <th scope="col">Sản phẩm</th>
+                            <th scope="col" class="is-num">Số lượng bán</th>
+                            <th scope="col" class="is-num">Doanh thu tiền hàng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.TopSanPham)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="admin-order-id" href="@Url.Action("Sua", "QuanLySanPham", new { id = row.MaSanPham })">#@row.MaSanPham</a>
+                                </td>
+                                <td class="admin-cell-primary">@row.Ten</td>
+                                <td class="is-num">@row.SoLuong.ToString("N0")</td>
+                                <td class="is-num"><strong>@row.TienHang.ToString("#,0.##") đ</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/lib/chart.umd.min.js")" defer></script>
+    <script src="@Url.Content("~/Scripts/bao-cao.js")?v=4" defer></script>
+}

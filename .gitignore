@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+packages/
+*.user
+*.suo
+**/App_Data/ThuDaGui/
+
+**/App_Data/ChatNoiBo/
+**/App_Data/HoTroKhachHang/
+**/App_Data/NhapKho/
+**/App_Data/PhanHoiDanhGia/

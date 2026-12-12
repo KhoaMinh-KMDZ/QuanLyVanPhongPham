@@ -1,0 +1,195 @@
+﻿@model LoaiSanPhamNhap
+@{
+    var maLoai = ViewBag.MaLoai as int?;
+    var dangSua = maLoai.HasValue;
+    ViewBag.Title = dangSua ? "Sửa danh mục" : "Thêm danh mục";
+    var coLoiChung = ViewData.ModelState.ContainsKey("") && ViewData.ModelState[""].Errors.Count > 0;
+    var tenNhomCha = ViewBag.TenNhomCha as string;
+    var danhSachIcon = (IReadOnlyList<Nhom9_QuanLyVanPhongPham.Services.BieuTuongDanhMucMau>)ViewBag.DanhSachIcon
+        ?? Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucService.DanhSachIcon;
+    var iconHienTai = (ViewBag.IconHienTai as string) ?? "bi-grid";
+    var dangHienThi = !(ViewBag.DangHienThi is bool) || (bool)ViewBag.DangHienThi;
+    var sanPhamTrongDanhMuc = (IReadOnlyList<SanPham>)ViewBag.SanPhamTrongDanhMuc ?? new SanPham[0];
+    var danhMucDich = (IReadOnlyList<SelectListItem>)ViewBag.DanhMucDich ?? new SelectListItem[0];
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "QuanLyLoai")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Cấu trúc danh mục</span></a>
+        </p>
+        <h1>
+            <span>@ViewBag.Title</span>
+            @if (dangSua)
+            {
+                <span class="admin-badge is-neutral">#@maLoai.Value</span>
+                <span class="admin-badge @(dangHienThi ? "is-success" : "is-warning")">
+                    <span class="admin-badge-dot" aria-hidden="true"></span>
+                    @(dangHienThi ? "Đang hiển thị" : "Tạm ẩn")
+                </span>
+            }
+        </h1>
+        <p class="admin-page-sub">
+            @(string.IsNullOrEmpty(tenNhomCha)
+                ? "Đổi tên, chọn biểu tượng menu, bật/tắt hiển thị trên cửa hàng và chuyển nhanh sản phẩm thuộc danh mục."
+                : "Chỉnh sửa danh mục con thuộc nhóm \"" + tenNhomCha + "\", chọn biểu tượng và quản lý sản phẩm bên trong.")
+        </p>
+    </div>
+</div>
+
+<div class="admin-detail-layout">
+    @using (Html.BeginForm("Sua", "QuanLyLoai", new { id = maLoai }, FormMethod.Post, new { @class = "admin-form-card" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-pencil-square" aria-hidden="true"></i>Thông tin &amp; Hiển thị danh mục</h2>
+                <small>Các thay đổi áp dụng ngay lập tức trên thanh menu và trang sản phẩm khách hàng.</small>
+            </div>
+        </div>
+        <div class="admin-form-body">
+            @if (coLoiChung)
+            {
+                @Html.ValidationSummary(true)
+            }
+            <div class="admin-form-grid">
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.TenLoai, "Tên danh mục")
+                    @Html.TextBoxFor(m => m.TenLoai, new { required = "required", maxlength = "100", placeholder = "Ví dụ: Bút viết, Vở và sổ, Giấy in…" })
+                    @Html.ValidationMessageFor(m => m.TenLoai)
+                </div>
+
+                <div class="field is-full">
+                    <label>Biểu tượng hiển thị (Icon)</label>
+                    <div class="admin-icon-picker" role="radiogroup" aria-label="Chọn biểu tượng danh mục">
+                        @foreach (var ic in danhSachIcon)
+                        {
+                            var dangChon = string.Equals(iconHienTai, ic.Lop, StringComparison.OrdinalIgnoreCase);
+                            <label class="admin-icon-option">
+                                <input type="radio" name="icon" value="@ic.Lop" @(dangChon ? "checked=\"checked\"" : "") />
+                                <span class="admin-icon-tile">
+                                    <i class="bi @ic.Lop" aria-hidden="true"></i>
+                                    <small>@ic.Ten</small>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="field is-full">
+                    <label>Trạng thái hiển thị trên cửa hàng</label>
+                    <label class="admin-switch-row">
+                        <span class="admin-switch">
+                            <input type="checkbox" name="dangHienThi" value="true" @(dangHienThi ? "checked=\"checked\"" : "") />
+                            <span class="admin-switch-slider" aria-hidden="true"></span>
+                        </span>
+                        <span class="admin-switch-copy">
+                            <strong>Hiển thị danh mục cho khách hàng</strong>
+                            <small>Gạt tắt để tạm ẩn danh mục này khỏi menu và trang sản phẩm mà không cần xóa dữ liệu.</small>
+                        </span>
+                    </label>
+                    <input type="hidden" name="dangHienThi" value="false" />
+                </div>
+
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.MoTa, "Mô tả ngắn (không bắt buộc)")
+                    @Html.TextAreaFor(m => m.MoTa, new { rows = "3", maxlength = "500", placeholder = "Ghi chú ngắn gọn về nhóm sản phẩm này…" })
+                    @Html.ValidationMessageFor(m => m.MoTa)
+                </div>
+            </div>
+        </div>
+        <div class="admin-form-footer">
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i><span>Lưu danh mục</span>
+            </button>
+            <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "QuanLyLoai")">Quay lại</a>
+        </div>
+    }
+
+    <aside class="admin-detail-stack" aria-label="Sản phẩm thuộc danh mục">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <div>
+                    <h2><i class="bi bi-box-seam" aria-hidden="true"></i>Sản phẩm trong danh mục</h2>
+                    <small>Tích chọn sản phẩm để chuyển nhanh sang danh mục khác.</small>
+                </div>
+                <span class="admin-badge is-info">@sanPhamTrongDanhMuc.Count sản phẩm</span>
+            </div>
+            <div class="admin-card-body">
+                @if (!dangSua)
+                {
+                    <p class="admin-cat-meta-note" style="margin:0;">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <span>Sau khi tạo danh mục mới, bạn có thể chuyển sản phẩm vào hoặc ra ngay tại đây.</span>
+                    </p>
+                }
+                else if (sanPhamTrongDanhMuc.Count == 0)
+                {
+                    <p class="admin-cat-meta-note" style="margin:0;">
+                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                        <span>Danh mục này hiện chưa có sản phẩm nào.</span>
+                    </p>
+                }
+                else
+                {
+                    using (Html.BeginForm("ChuyenSanPham", "QuanLyLoai", FormMethod.Post, new { id = "form-chuyen-sp" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="maLoaiNguon" value="@maLoai.Value" />
+
+                        <div class="admin-cat-transfer-top">
+                            <label class="admin-check-row" style="margin:0; font-size:.84rem;">
+                                <input type="checkbox" id="chon-tat-ca-sp" />
+                                <span>Chọn tất cả (@sanPhamTrongDanhMuc.Count)</span>
+                            </label>
+                        </div>
+
+                        <div class="admin-cat-transfer-list">
+                            @foreach (var sp in sanPhamTrongDanhMuc)
+                            {
+                                <label class="admin-cat-transfer-item">
+                                    <input type="checkbox" name="maSanPhamChon" value="@sp.MaSanPham" data-cat-sp-cb />
+                                    <span class="admin-cat-transfer-info">
+                                        <strong>@sp.TenSanPham</strong>
+                                        <small>#@sp.MaSanPham · @sp.DonGia.ToString("#,0.##") đ</small>
+                                    </span>
+                                    <a class="admin-icon-btn" href="@Url.Action("Sua", "QuanLySanPham", new { id = sp.MaSanPham })" title="Mở trang sửa sản phẩm">
+                                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                    </a>
+                                </label>
+                            }
+                        </div>
+
+                        <div class="admin-cat-transfer-bar">
+                            <label for="maLoaiDich" class="admin-cat-transfer-label">Chuyển sản phẩm đã chọn sang:</label>
+                            <select id="maLoaiDich" name="maLoaiDich" required>
+                                <option value="">— Chọn danh mục đích —</option>
+                                @foreach (var dich in danhMucDich)
+                                {
+                                    <option value="@dich.Value">@dich.Text</option>
+                                }
+                            </select>
+                            <button class="admin-btn admin-btn-primary" type="submit" style="width:100%; justify-content:center;">
+                                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                                <span>Chuyển sang danh mục đã chọn</span>
+                            </button>
+                        </div>
+                    }
+                }
+            </div>
+        </section>
+    </aside>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            var chonAll = document.getElementById("chon-tat-ca-sp");
+            if (!chonAll) return;
+            var boxes = document.querySelectorAll("[data-cat-sp-cb]");
+            chonAll.addEventListener("change", function () {
+                for (var i = 0; i < boxes.length; i++) boxes[i].checked = chonAll.checked;
+            });
+        })();
+    </script>
+}

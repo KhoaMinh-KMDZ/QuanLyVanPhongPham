@@ -1,0 +1,33 @@
+﻿@model int
+@{
+    var buoc = new[]
+    {
+        new { So = 1, Ten = "Giỏ hàng", MoTa = "Kiểm tra sản phẩm" },
+        new { So = 2, Ten = "Thông tin nhận hàng", MoTa = "Địa chỉ & mã ưu đãi" },
+        new { So = 3, Ten = "Hoàn tất", MoTa = "Xác nhận đơn hàng" }
+    };
+}
+<ol class="checkout-steps cstep-bar" aria-label="Tiến trình mua hàng">
+    @foreach (var item in buoc)
+    {
+        var daXong = item.So < Model;
+        var hienTai = item.So == Model;
+        <li class="cstep-item @(daXong ? "is-done" : "") @(hienTai ? "is-active" : "")"
+            aria-current="@(hienTai ? "step" : null)">
+            <span class="cstep-num" aria-hidden="true">
+                @if (daXong)
+                {
+                    <i class="bi bi-check-lg"></i>
+                }
+                else
+                {
+                    @item.So
+                }
+            </span>
+            <span class="cstep-copy">
+                <strong>@item.Ten</strong>
+                <small>@item.MoTa</small>
+            </span>
+        </li>
+    }
+</ol>

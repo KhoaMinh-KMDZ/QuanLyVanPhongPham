@@ -1,0 +1,224 @@
+﻿@model DonHang
+@{
+    ViewBag.Title = "Đơn hàng #" + Model.MaDonHang;
+    var returnUrl = ViewBag.ReturnUrl as string;
+    var quayLaiUrl = !string.IsNullOrEmpty(returnUrl) ? returnUrl : Url.Action("Index", "QuanLyDonHang");
+    var phieuUrl = Url.Action("PhieuGiaoHang", "QuanLyDonHang", new { id = Model.MaDonHang, returnUrl });
+    var trangThaiTiepTheo = TrangThaiDonHang.TiepTheo(Model.TrangThai);
+    var buocChinh = trangThaiTiepTheo.FirstOrDefault(tt => tt != TrangThaiDonHang.DaHuy);
+    var coTheHuy = trangThaiTiepTheo.Contains(TrangThaiDonHang.DaHuy);
+    var ghiChuHienThi = (ViewBag.GhiChuNhap as string) ?? Model.GhiChuNoiBo;
+
+    string nhanBuocChinh = null;
+    string moTaBuocChinh = null;
+    if ((Model.TrangThai == TrangThaiDonHang.ChoXacNhan || Model.TrangThai == TrangThaiDonHang.DaXacNhan)
+        && buocChinh == TrangThaiDonHang.DangGiao)
+    {
+        nhanBuocChinh = "Xác nhận & Giao hàng";
+        moTaBuocChinh = "Bấm xác nhận để chuyển đơn trực tiếp sang trạng thái Đang giao.";
+    }
+    else if (buocChinh == TrangThaiDonHang.HoanThanh)
+    {
+        nhanBuocChinh = "Hoàn thành đơn hàng";
+        moTaBuocChinh = "Xác nhận khách đã nhận hàng và thanh toán đầy đủ để hoàn tất đơn.";
+    }
+
+    var trangThaiHienThiAdmin = Model.TrangThai == TrangThaiDonHang.DaXacNhan ? TrangThaiDonHang.ChoXacNhan : Model.TrangThai;
+    var luong = new[] { TrangThaiDonHang.ChoXacNhan, TrangThaiDonHang.DangGiao, TrangThaiDonHang.HoanThanh };
+    var cacBuoc = trangThaiHienThiAdmin == TrangThaiDonHang.DaHuy
+        ? luong.Where(buoc => Model.LichSu != null && Model.LichSu.Any(row => row.TrangThai == buoc)).Concat(new[] { TrangThaiDonHang.DaHuy }).ToArray()
+        : luong;
+    var viTriHienTai = Array.IndexOf(cacBuoc, trangThaiHienThiAdmin);
+
+    Func<TaiKhoan, string> tenVaiTro = tk =>
+    {
+        if (tk == null) return "Hệ thống";
+        if (tk.VaiTro) return "Quản trị viên";
+        if (tk.LaNhanVien) return "Nhân viên";
+        return "Khách hàng";
+    };
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@quayLaiUrl"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quản lý đơn hàng</span></a>
+        </p>
+        <h1>
+            <span>Đơn hàng #@Model.MaDonHang</span>
+            <span class="admin-badge is-@trangThaiHienThiAdmin">
+                <span class="admin-badge-dot" aria-hidden="true"></span>
+                @TrangThaiDonHang.HienThi(trangThaiHienThiAdmin)
+            </span>
+        </h1>
+        <p class="admin-page-sub">Đặt lúc @Model.NgayDat.ToString("dd/MM/yyyy HH:mm") · Thanh toán khi nhận hàng</p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-secondary" href="@phieuUrl">
+            <i class="bi bi-printer" aria-hidden="true"></i><span>In phiếu giao hàng</span>
+        </a>
+    </div>
+</div>
+
+<div class="admin-detail-layout">
+    <div class="admin-detail-stack">
+        <section class="admin-card admin-progress-unified" aria-label="Tiến độ và xử lý đơn hàng">
+            <div class="admin-card-head">
+                <h2><i class="bi bi-signpost-split" aria-hidden="true"></i>Tiến độ xử lý</h2>
+                @if (Model.NgayHoanThanh.HasValue)
+                {
+                    <small>Hoàn thành: @Model.NgayHoanThanh.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                }
+            </div>
+            <div class="admin-card-body">
+                <ol class="admin-stepper" aria-label="Các bước xử lý đơn hàng">
+                    @for (var i = 0; i < cacBuoc.Length; i++)
+                    {
+                        var buoc = cacBuoc[i];
+                        var daQua = viTriHienTai >= 0 && i < viTriHienTai;
+                        var laHienTai = buoc == trangThaiHienThiAdmin;
+                        var laHuy = buoc == TrangThaiDonHang.DaHuy;
+                        <li class="@(daQua ? "is-done" : "") @(laHuy ? "is-cancelled" : "")"
+                            aria-current="@(laHienTai ? "step" : null)">
+                            <i class="bi @(laHuy ? "bi-x-circle" : (daQua || (laHienTai && buoc == TrangThaiDonHang.HoanThanh) ? "bi-check-circle-fill" : "bi-circle"))" aria-hidden="true"></i>
+                            <span>@TrangThaiDonHang.HienThi(buoc)</span>
+                        </li>
+                    }
+                </ol>
+
+                @if (!string.IsNullOrEmpty(buocChinh) || coTheHuy)
+                {
+                    <div class="admin-unified-next">
+                        <div class="admin-unified-next-copy">
+                            <strong>Bước xử lý tiếp theo</strong>
+                            <p>@(moTaBuocChinh ?? "Chọn thao tác hợp lệ để cập nhật tiến độ đơn hàng.")</p>
+                        </div>
+                        <div class="admin-workflow-actions">
+                            @if (!string.IsNullOrEmpty(buocChinh))
+                            {
+                                using (Html.BeginForm("CapNhat", "QuanLyDonHang", new { id = Model.MaDonHang, returnUrl }, FormMethod.Post, null))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="trangThaiHienTai" value="@Model.TrangThai" />
+                                    <input type="hidden" name="trangThaiMoi" value="@buocChinh" />
+                                    <button class="admin-btn admin-btn-primary" type="submit">
+                                        <i class="bi bi-check2-circle" aria-hidden="true"></i><span>@nhanBuocChinh</span>
+                                    </button>
+                                }
+                            }
+                            @if (coTheHuy)
+                            {
+                                using (Html.BeginForm("CapNhat", "QuanLyDonHang", new { id = Model.MaDonHang, returnUrl }, FormMethod.Post,
+                                    new
+                                    {
+                                        data_confirm = "Bạn chắc chắn muốn hủy đơn #" + Model.MaDonHang + "? Tồn kho và lượt mã giảm giá (nếu có) sẽ được hoàn lại.",
+                                        data_confirm_label = "Hủy đơn hàng"
+                                    }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="trangThaiHienTai" value="@Model.TrangThai" />
+                                    <input type="hidden" name="trangThaiMoi" value="@TrangThaiDonHang.DaHuy" />
+                                    <button class="admin-btn admin-btn-danger-outline" type="submit">
+                                        <i class="bi bi-x-circle" aria-hidden="true"></i><span>Hủy đơn hàng</span>
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <h2><i class="bi bi-bag-check" aria-hidden="true"></i>Sản phẩm trong đơn</h2>
+                <small>@Model.ChiTiet.Sum(ct => ct.SoLuong) sản phẩm</small>
+            </div>
+            <div class="admin-card-body is-flush">
+                @Html.Partial("_SanPhamTrongDon", Model)
+            </div>
+        </section>
+
+        @if (Model.LichSu != null && Model.LichSu.Count > 0)
+        {
+            <section class="admin-card">
+                <div class="admin-card-head">
+                    <h2><i class="bi bi-clock-history" aria-hidden="true"></i>Lịch sử trạng thái</h2>
+                </div>
+                <div class="admin-card-body">
+                    <ol class="admin-timeline" aria-label="Các mốc trạng thái đã ghi nhận">
+                        @foreach (var moc in Model.LichSu.OrderBy(row => row.ThoiDiem).ThenBy(row => row.MaLichSu))
+                        {
+                            var nguoi = moc.NguoiThucHien;
+                            <li>
+                                <div class="admin-timeline-head">
+                                    <span class="admin-badge is-@moc.TrangThai">@TrangThaiDonHang.HienThi(moc.TrangThai)</span>
+                                    <span class="admin-timeline-time">@moc.ThoiDiem.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                                <p class="admin-timeline-actor">
+                                    <i class="bi bi-person-badge" aria-hidden="true"></i>
+                                    <span>@tenVaiTro(nguoi):</span>
+                                    <strong>@(nguoi != null ? nguoi.HoTen : "Không rõ")</strong>
+                                    @if (nguoi != null && !string.IsNullOrWhiteSpace(nguoi.SoDienThoai))
+                                    {
+                                        <span>· SĐT: @nguoi.SoDienThoai</span>
+                                    }
+                                </p>
+                                @if (!string.IsNullOrWhiteSpace(moc.LyDo))
+                                {
+                                    <p class="admin-timeline-reason">Lý do hủy: @moc.LyDo</p>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </div>
+            </section>
+        }
+    </div>
+
+    <div class="admin-detail-stack">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <h2><i class="bi bi-person-vcard" aria-hidden="true"></i>Thông tin giao hàng</h2>
+            </div>
+            <div class="admin-card-body">
+                <dl class="admin-dl">
+                    <dt>Người nhận</dt><dd><strong>@Model.TenNguoiNhan</strong></dd>
+                    <dt>Điện thoại</dt><dd>@Model.SoDienThoaiNhan</dd>
+                    <dt>Địa chỉ</dt><dd>@Model.DiaChiNhan</dd>
+                    <dt>Giao mong muốn</dt><dd>@(Model.NgayGiaoDuKien.HasValue ? Model.NgayGiaoDuKien.Value.ToString("dd/MM/yyyy") : "Chưa chọn")</dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
+                    {
+                        <dt>Ghi chú khách</dt><dd>@Model.GhiChu</dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.MaGiamGiaLucDat))
+                    {
+                        <dt>Mã giảm giá</dt><dd><span class="admin-badge is-accent">@Model.MaGiamGiaLucDat</span></dd>
+                    }
+                </dl>
+            </div>
+        </section>
+
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <h2><i class="bi bi-sticky" aria-hidden="true"></i>Ghi chú nội bộ</h2>
+            </div>
+            <div class="admin-card-body">
+                @using (Html.BeginForm("LuuGhiChu", "QuanLyDonHang", new { id = Model.MaDonHang, returnUrl }, FormMethod.Post, null))
+                {
+                    @Html.AntiForgeryToken()
+                    <label for="ghiChuNoiBo">Ghi chú dành cho nhân viên (khách không thấy)</label>
+                    <textarea id="ghiChuNoiBo" name="ghiChuNoiBo" maxlength="500" rows="4"
+                              data-char-count="ghi-chu-count"
+                              placeholder="Lưu ý đóng gói, liên hệ giao hàng hoặc xử lý nội bộ…">@ghiChuHienThi</textarea>
+                    <div class="admin-note-foot">
+                        <span class="admin-char-count" id="ghi-chu-count">0 / 500 ký tự</span>
+                        <button class="admin-btn admin-btn-navy admin-btn-sm" type="submit">
+                            <i class="bi bi-save2" aria-hidden="true"></i><span>Lưu ghi chú</span>
+                        </button>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>

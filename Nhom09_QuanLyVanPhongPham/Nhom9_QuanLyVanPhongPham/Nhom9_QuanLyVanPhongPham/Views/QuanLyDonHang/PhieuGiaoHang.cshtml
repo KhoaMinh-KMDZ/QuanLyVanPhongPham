@@ -1,0 +1,35 @@
+﻿@model DonHang
+@{
+    ViewBag.Title = "Phiếu giao hàng #" + Model.MaDonHang;
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+<article class="shipping-slip">
+    <div class="print-tools">
+        <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("ChiTiet", "QuanLyDonHang", new { id = Model.MaDonHang, returnUrl })">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Về chi tiết đơn</span>
+        </a>
+        <button class="admin-btn admin-btn-primary admin-btn-sm" type="button" data-print>
+            <i class="bi bi-printer" aria-hidden="true"></i><span>In phiếu giao hàng</span>
+        </button>
+    </div>
+
+    <div class="shipping-slip-head">
+        <div>
+            <strong>Góc Văn Phòng</strong>
+            <h1>@ViewBag.Title</h1>
+            <p class="admin-page-sub">Ngày đặt: @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</p>
+        </div>
+        <span class="admin-badge is-@Model.TrangThai">@TrangThaiDonHang.HienThi(Model.TrangThai)</span>
+    </div>
+
+    <dl class="admin-dl" style="margin-bottom:1.15rem;">
+        <dt>Người nhận</dt><dd><strong>@Model.TenNguoiNhan</strong></dd>
+        <dt>Điện thoại</dt><dd>@Model.SoDienThoaiNhan</dd>
+        <dt>Địa chỉ</dt><dd>@Model.DiaChiNhan</dd>
+        <dt>Ngày giao mong muốn</dt><dd>@(Model.NgayGiaoDuKien.HasValue ? Model.NgayGiaoDuKien.Value.ToString("dd/MM/yyyy") : "Chưa chọn")</dd>
+        <dt>Ghi chú giao hàng</dt><dd>@(string.IsNullOrWhiteSpace(Model.GhiChu) ? "—" : Model.GhiChu)</dd>
+        <dt>Tiền thu khi giao (COD)</dt><dd><strong>@Model.TongTien.ToString("#,0.##") đ</strong></dd>
+    </dl>
+
+    @Html.Partial("_SanPhamTrongDon", Model)
+</article>

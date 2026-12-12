@@ -1,0 +1,43 @@
+@{
+    var danhMuc = (IEnumerable<LoaiSanPham>)ViewBag.DanhMuc;
+    var loai = danhMuc.FirstOrDefault(row => row.MaLoai == (ViewData["MaLoai"] as int?));
+    var cha = loai == null ? null : danhMuc.FirstOrDefault(row => row.MaLoai == loai.MaLoaiCha);
+    var tenSanPham = ViewData["TenSanPham"] as string;
+    var cacBuoc = new List<KeyValuePair<string, string>>();
+    cacBuoc.Add(new KeyValuePair<string, string>("Trang chủ", Url.Action("Index", "TrangChu")));
+    foreach (var muc in new[] { cha, loai }.Where(row => row != null))
+    {
+        cacBuoc.Add(new KeyValuePair<string, string>(muc.TenLoai, Url.Action("Index", "SanPham", new { maLoai = muc.MaLoai })));
+    }
+}
+<nav class="crumbs" aria-label="Đường dẫn danh mục">
+    @for (var i = 0; i < cacBuoc.Count; i++)
+    {
+        if (i > 0) { <span aria-hidden="true">›</span> }
+        <a href="@cacBuoc[i].Value">@cacBuoc[i].Key</a>
+    }
+    @if (tenSanPham != null)
+    {
+        <span aria-hidden="true">›</span><span aria-current="page">@tenSanPham</span>
+    }
+    else if (loai == null)
+    {
+        <span aria-hidden="true">›</span><span aria-current="page">Sản phẩm</span>
+    }
+</nav>
+@if (tenSanPham != null)
+{
+    var buocJson = cacBuoc.Select((row, i) => new Dictionary<string, object> {
+        { "@type", "ListItem" }, { "position", i + 1 }, { "name", row.Key }, { "item", new Uri(Request.Url, row.Value).AbsoluteUri }
+    }).ToList();
+    buocJson.Add(new Dictionary<string, object> {
+        { "@type", "ListItem" }, { "position", buocJson.Count + 1 }, { "name", tenSanPham }
+    });
+    var duLieu = new Dictionary<string, object> {
+        { "@context", "https://schema.org" }, { "@type", "BreadcrumbList" }, { "itemListElement", buocJson }
+    };
+    var json = Newtonsoft.Json.JsonConvert.SerializeObject(duLieu, new Newtonsoft.Json.JsonSerializerSettings {
+        StringEscapeHandling = Newtonsoft.Json.StringEscapeHandling.EscapeHtml
+    });
+    <script type="application/ld+json">@Html.Raw(json)</script>
+}

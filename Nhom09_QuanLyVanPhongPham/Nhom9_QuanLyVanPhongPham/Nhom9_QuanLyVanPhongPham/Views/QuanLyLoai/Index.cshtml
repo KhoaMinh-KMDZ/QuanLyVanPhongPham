@@ -1,0 +1,105 @@
+@model IReadOnlyList<NhomDanhMucQuanTri>
+@{
+    ViewBag.Title = "Danh mục";
+    var tongDanhMuc = Model.Count + Model.Sum(n => n.DanhMucCon != null ? n.DanhMucCon.Count : 0);
+    var cauHinh = ViewBag.CauHinhDanhMuc as IDictionary<int, Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucItem>;
+    Func<int, bool> laDangAn = ma => cauHinh != null && cauHinh.ContainsKey(ma) && cauHinh[ma] != null && cauHinh[ma].DaAn;
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>
+            <span>Cấu trúc danh mục</span>
+            <span class="admin-badge is-neutral">@tongDanhMuc danh mục</span>
+        </h1>
+        <p class="admin-page-sub">Quản lý tên gọi, biểu tượng menu, trạng thái ẩn/hiện và sản phẩm thuộc từng danh mục.</p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-primary" href="@Url.Action("Sua", "QuanLyLoai")">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Thêm danh mục</span>
+        </a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-tags" aria-hidden="true"></i>
+        <h3>Chưa có danh mục</h3>
+        <p>Tạo danh mục đầu tiên để phân loại sản phẩm trên cửa hàng.</p>
+    </div>
+}
+else
+{
+    <div class="admin-cat-board">
+        @foreach (var nhom in Model)
+        {
+            var loaiGoc = nhom.Loai;
+            var iconGoc = Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucService.LayIcon(loaiGoc.MaLoai, loaiGoc.TenLoai, cauHinh);
+            var gocBiAn = laDangAn(loaiGoc.MaLoai);
+            <section class="admin-cat-card @(gocBiAn ? "is-hidden-cat" : "")" aria-label="@loaiGoc.TenLoai">
+                <div class="admin-cat-head">
+                    <div class="admin-cat-head-info">
+                        <span class="admin-cat-icon" aria-hidden="true"><i class="bi @iconGoc"></i></span>
+                        <strong class="admin-cat-name">@loaiGoc.TenLoai</strong>
+                        <span class="admin-cat-count">@nhom.SoSanPham sản phẩm</span>
+                        @if (gocBiAn)
+                        {
+                            <span class="admin-badge is-warning"><i class="bi bi-eye-slash" aria-hidden="true"></i> Tạm ẩn</span>
+                        }
+                    </div>
+                    <div class="admin-cat-actions">
+                        <a class="admin-icon-btn" href="@Url.Action("Sua", "QuanLyLoai", new { id = loaiGoc.MaLoai })"
+                           title="Sửa danh mục" aria-label="Sửa @loaiGoc.TenLoai">
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </a>
+                        @using (Html.BeginForm("Xoa", "QuanLyLoai", new { id = loaiGoc.MaLoai }, FormMethod.Post,
+                            new { data_confirm = "Bạn muốn xóa danh mục \"" + loaiGoc.TenLoai + "\"?", data_confirm_label = "Xóa danh mục" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button class="admin-icon-btn is-danger" type="submit" title="Xóa danh mục" aria-label="Xóa @loaiGoc.TenLoai">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                @if (nhom.DanhMucCon != null && nhom.DanhMucCon.Count > 0)
+                {
+                    <ul class="admin-cat-children">
+                        @foreach (var con in nhom.DanhMucCon)
+                        {
+                            var conBiAn = gocBiAn || laDangAn(con.Loai.MaLoai);
+                            var iconCon = Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucService.LayIcon(con.Loai.MaLoai, con.Loai.TenLoai, cauHinh);
+                            <li class="admin-cat-child-row @(conBiAn ? "is-hidden-cat" : "")">
+                                <div class="admin-cat-child-info">
+                                    <i class="bi @iconCon admin-cat-child-icon" aria-hidden="true"></i>
+                                    <span class="admin-cat-child-name">@con.Loai.TenLoai</span>
+                                    <span class="admin-cat-count">@con.SoSanPham sản phẩm</span>
+                                    @if (laDangAn(con.Loai.MaLoai))
+                                    {
+                                        <span class="admin-badge is-warning">Tạm ẩn</span>
+                                    }
+                                </div>
+                                <div class="admin-cat-actions">
+                                    <a class="admin-icon-btn" href="@Url.Action("Sua", "QuanLyLoai", new { id = con.Loai.MaLoai })"
+                                       title="Sửa danh mục" aria-label="Sửa @con.Loai.TenLoai">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    @using (Html.BeginForm("Xoa", "QuanLyLoai", new { id = con.Loai.MaLoai }, FormMethod.Post,
+                                        new { data_confirm = "Bạn muốn xóa danh mục \"" + con.Loai.TenLoai + "\"?", data_confirm_label = "Xóa danh mục" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button class="admin-icon-btn is-danger" type="submit" title="Xóa danh mục" aria-label="Xóa @con.Loai.TenLoai">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+    </div>
+}

@@ -1,0 +1,498 @@
+/* ==========================================================================
+   CHAT NỘI BỘ ADMIN – NHÂN VIÊN, @MENTION & TOAST THÔNG BÁO KIỂU ZALO
+   ========================================================================== */
+.ichat-launcher-wrap {
+    position: fixed;
+    z-index: 60;
+    right: 1rem;
+    bottom: 1rem;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: .75rem;
+}
+
+.ichat-fab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #102c46 0%, #1d4e78 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(16, 44, 70, .34);
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.ichat-fab:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 12px 28px rgba(16, 44, 70, .44); }
+.ichat-fab i { font-size: 1.25rem; color: #ffad7c; line-height: 1; }
+.ichat-fab-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 5px;
+    border: 2px solid var(--a-surface, #ffffff);
+    border-radius: 999px;
+    background: #ef7b45;
+    color: #ffffff;
+    font-size: .7rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.ichat-fab-badge[hidden] { display: none !important; }
+
+.ichat-drawer {
+    width: min(390px, calc(100vw - 1.5rem));
+    height: min(520px, calc(100vh - 6.5rem));
+    background: var(--a-surface, #ffffff);
+    border: 1px solid var(--a-border, #d8e0e6);
+    border-radius: 16px;
+    box-shadow: 0 22px 54px rgba(16, 44, 70, .28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.ichat-drawer[hidden] { display: none !important; }
+
+.ichat-head {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    padding: .85rem 1rem;
+    background: linear-gradient(135deg, #102c46 0%, #194267 100%);
+    color: #ffffff;
+}
+.ichat-head-title { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.ichat-head-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(239, 123, 69, .24);
+    color: #ffb88c;
+    display: grid;
+    place-items: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.ichat-head-title strong { display: block; font-size: .95rem; font-weight: 700; color: #ffffff; line-height: 1.2; }
+.ichat-head-title small { display: block; font-size: .75rem; color: #c7d9ea; }
+.ichat-head-close {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .12);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+.ichat-head-close:hover { background: rgba(255, 255, 255, .24); }
+
+.ichat-messages {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: .95rem;
+    background: var(--a-surface-alt, #f6f8fa);
+    display: flex;
+    flex-direction: column;
+    gap: .65rem;
+}
+.ichat-empty {
+    margin: auto;
+    padding: 1rem;
+    text-align: center;
+    font-size: .85rem;
+    color: var(--a-muted, #64748b);
+}
+
+.ichat-row { display: flex; }
+.ichat-row.is-me { justify-content: flex-end; }
+.ichat-row.is-other { justify-content: flex-start; }
+
+.ichat-bubble {
+    max-width: 84%;
+    padding: .62rem .85rem;
+    border-radius: 14px;
+    font-size: .87rem;
+    line-height: 1.48;
+    word-break: break-word;
+}
+.ichat-row.is-me .ichat-bubble {
+    background: #102c46;
+    color: #ffffff;
+    border-bottom-right-radius: 4px;
+}
+.ichat-row.is-other .ichat-bubble {
+    background: var(--a-surface, #ffffff);
+    color: var(--a-ink, #102c46);
+    border: 1px solid var(--a-border, #e2e8f0);
+    border-bottom-left-radius: 4px;
+}
+.ichat-row.is-tagged-me .ichat-bubble {
+    border-color: #ef7b45;
+    box-shadow: 0 0 0 2px rgba(239, 123, 69, .18);
+}
+
+.ichat-sender {
+    display: flex;
+    align-items: center;
+    gap: .38rem;
+    margin-bottom: .22rem;
+    font-size: .74rem;
+    font-weight: 700;
+    color: var(--a-ink, #102c46);
+}
+.ichat-role-tag {
+    padding: .05rem .4rem;
+    border-radius: 999px;
+    font-size: .66rem;
+    font-weight: 700;
+}
+.ichat-role-tag.is-admin { background: #fff0e5; color: #c24916; }
+.ichat-role-tag.is-staff { background: #e6eff9; color: #245c8a; }
+
+.ichat-body { margin: 0; white-space: pre-wrap; }
+.ichat-time { display: block; margin-top: .25rem; font-size: .69rem; opacity: .72; }
+.ichat-row.is-me .ichat-time { text-align: right; color: #c7d8e8; }
+
+.ichat-mention {
+    display: inline-block;
+    padding: 0 .32rem;
+    border-radius: 5px;
+    background: rgba(37, 99, 235, .14);
+    color: #1d4ed8;
+    font-weight: 700;
+}
+.ichat-row.is-me .ichat-mention {
+    background: rgba(255, 255, 255, .2);
+    color: #ffd6bd;
+}
+.ichat-mention.is-me-mention {
+    background: rgba(239, 123, 69, .22);
+    color: #c24916;
+}
+
+.ichat-error {
+    margin: 0;
+    padding: .45rem .85rem;
+    background: var(--a-danger-bg, #fef2f2);
+    color: var(--a-danger, #b91c1c);
+    font-size: .8rem;
+    border-top: 1px solid #fecaca;
+}
+.ichat-error[hidden] { display: none !important; }
+
+.ichat-composer-wrap { position: relative; flex-shrink: 0; }
+.ichat-mention-menu {
+    position: absolute;
+    left: .65rem;
+    right: .65rem;
+    bottom: calc(100% + .35rem);
+    max-height: 210px;
+    overflow-y: auto;
+    background: var(--a-surface, #ffffff);
+    border: 1px solid var(--a-border-strong, #cbd5e1);
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(16, 44, 70, .2);
+    padding: .35rem;
+    z-index: 15;
+}
+.ichat-mention-menu[hidden] { display: none !important; }
+.ichat-mention-opt {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .48rem .65rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--a-ink, #102c46);
+    font-size: .83rem;
+    text-align: left;
+    cursor: pointer;
+}
+.ichat-mention-opt:hover,
+.ichat-mention-opt.is-focused { background: var(--a-accent-soft, #fff0e9); color: var(--a-ink, #102c46); }
+.ichat-mention-opt strong { font-weight: 700; }
+.ichat-mention-opt small { color: var(--a-muted, #64748b); font-size: .74rem; }
+
+.ichat-composer {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .68rem .82rem;
+    background: var(--a-surface, #ffffff);
+    border-top: 1px solid var(--a-border, #e2e8f0);
+}
+.ichat-composer input {
+    flex: 1;
+    min-width: 0;
+    height: 39px !important;
+    min-height: 39px !important;
+    margin: 0 !important;
+    padding: 0 .85rem !important;
+    border: 1px solid var(--a-border-strong, #cbd5e1) !important;
+    border-radius: 999px !important;
+    background: var(--a-surface-alt, #f8fafc) !important;
+    color: var(--a-ink, #102c46) !important;
+    font-size: .86rem !important;
+}
+.ichat-composer button[type="submit"] {
+    width: 39px;
+    height: 39px;
+    border: 0;
+    border-radius: 50%;
+    background: #ef7b45;
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.ichat-composer button[type="submit"]:hover { background: #d9622b; }
+
+/* Toast thông báo nổi kiểu Zalo — CHỈ 1 KHUNG DUY NHẤT, tự mờ thay thế khi có tin mới */
+.zalo-toast-host {
+    position: fixed;
+    z-index: 90;
+    right: 1.25rem;
+    bottom: 5.15rem;
+    width: min(355px, calc(100vw - 2rem));
+    pointer-events: none;
+}
+.zalo-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .85rem .95rem;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid #d5e2ee;
+    border-left: 4px solid #0068ff;
+    box-shadow: 0 14px 36px rgba(16, 44, 70, .24);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateX(26px) scale(.98);
+    transition: opacity .24s ease, transform .24s ease;
+}
+.zalo-toast.is-tagged { border-left-color: #ef7b45; }
+.zalo-toast.is-visible { opacity: 1; transform: translateX(0) scale(1); }
+.zalo-toast.is-leaving { opacity: 0; transform: translateY(-8px) scale(.97); pointer-events: none; }
+
+.zalo-toast-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #0068ff;
+    color: #ffffff;
+    font-size: .8rem;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.zalo-toast.is-tagged .zalo-toast-avatar { background: #ef7b45; }
+.zalo-toast-body { flex: 1; min-width: 0; }
+.zalo-toast-top { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-bottom: .18rem; }
+.zalo-toast-top strong { font-size: .86rem; color: #102c46; }
+.zalo-toast-tag-pill {
+    padding: .05rem .45rem;
+    border-radius: 999px;
+    background: #fff0e5;
+    color: #c24916;
+    font-size: .68rem;
+    font-weight: 700;
+}
+.zalo-toast-text {
+    margin: 0;
+    font-size: .83rem;
+    color: #3a4c5a;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.zalo-toast-time { display: block; margin-top: .22rem; font-size: .7rem; color: #7a8a98; }
+.zalo-toast-close {
+    border: 0;
+    background: transparent;
+    color: #7a8a98;
+    padding: .1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.zalo-toast-close:hover { color: #102c46; }
+
+/* Dark mode cho Chat nội bộ & Toast Zalo */
+html[data-theme="dark"] .ichat-fab { background: linear-gradient(135deg, #24507a 0%, #ef7b45 100%); }
+html[data-theme="dark"] .ichat-row.is-me .ichat-bubble { background: #24507a; }
+html[data-theme="dark"] .ichat-mention { background: rgba(96, 165, 250, .2); color: #93c5fd; }
+html[data-theme="dark"] .ichat-mention.is-me-mention { background: rgba(239, 123, 69, .28); color: #ffb88c; }
+html[data-theme="dark"] .ichat-role-tag.is-admin { background: rgba(239, 123, 69, .24); color: #ffb88c; }
+html[data-theme="dark"] .ichat-role-tag.is-staff { background: rgba(56, 189, 248, .2); color: #7dd3fc; }
+html[data-theme="dark"] .zalo-toast { background: #16293d; border-color: #2b4560; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+html[data-theme="dark"] .zalo-toast-top strong { color: #eef4fa; }
+html[data-theme="dark"] .zalo-toast-text { color: #cad8e6; }
+html[data-theme="dark"] .zalo-toast-close { color: #9cb2c7; }
+html[data-theme="dark"] .zalo-toast-close:hover { color: #ffffff; }
+
+/* ==========================================================================
+   KHO HÀNG: THANH NAV KÈM NÚT DUYỆT NHẬP KHO NỔI BẬT & PHIẾU NHẬP KHO
+   ========================================================================== */
+.kho-nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    margin-bottom: 1rem;
+}
+.kho-nav-row .admin-tabs { margin-bottom: 0; }
+.kho-nav-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+
+.kho-approve-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 40px;
+    padding: .45rem 1.05rem;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    color: #ffffff !important;
+    font-size: .86rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    box-shadow: 0 6px 18px rgba(234, 88, 12, .34);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.kho-approve-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px rgba(234, 88, 12, .46);
+    filter: brightness(1.05);
+    color: #ffffff !important;
+}
+.kho-approve-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 .45rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .24);
+    color: #ffffff;
+    font-size: .76rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+.kho-approve-alert {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fef08a;
+    color: #9a3412;
+    font-size: .8rem;
+    font-weight: 900;
+    line-height: 1;
+    animation: kho-pulse 1.8s ease-in-out infinite;
+}
+@keyframes kho-pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(254, 240, 138, .7); }
+    50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(254, 240, 138, 0); }
+}
+html[data-theme="dark"] .kho-approve-btn {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    box-shadow: 0 6px 20px rgba(249, 115, 22, .42);
+}
+
+/* Phiếu nhập kho: thẻ yêu cầu & bảng chọn nhiều sản phẩm */
+.restock-list { display: flex; flex-direction: column; gap: 1rem; }
+.restock-card {
+    background: var(--a-surface, #ffffff);
+    border: 1px solid var(--a-border, #e2e6e6);
+    border-radius: 12px;
+    box-shadow: var(--a-shadow);
+    overflow: hidden;
+}
+.restock-card.is-pending { border-left: 4px solid #ea580c; }
+.restock-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .65rem 1rem;
+    padding: .9rem 1.15rem;
+    border-bottom: 1px solid var(--a-border, #e2e6e6);
+    background: var(--a-surface-alt, #f8fafb);
+}
+.restock-card-title { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.restock-card-meta { font-size: .82rem; color: var(--a-muted, #697783); }
+.restock-note-box {
+    margin: .95rem 1.15rem;
+    padding: .75rem .95rem;
+    border-radius: 9px;
+    background: var(--a-accent-soft, #fff0e9);
+    border: 1px solid rgba(239, 123, 69, .3);
+    font-size: .88rem;
+    color: var(--a-ink, #102c46);
+}
+.restock-note-box strong { color: var(--a-accent-hover, #c2410c); }
+.restock-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+    padding: .9rem 1.15rem;
+    border-top: 1px solid var(--a-border, #e2e6e6);
+    background: var(--a-surface, #ffffff);
+}
+.restock-reject-form { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.restock-reject-form input { width: 240px !important; min-height: 36px !important; }
+.restock-picker-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.15rem; align-items: start; }
+.restock-search-results {
+    max-height: 340px;
+    overflow-y: auto;
+    border: 1px solid var(--a-border, #e2e6e6);
+    border-radius: 10px;
+    margin-top: .65rem;
+}
+.restock-pick-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    padding: .62rem .85rem;
+    border-bottom: 1px solid var(--a-border, #e2e6e6);
+}
+.restock-pick-row:last-child { border-bottom: 0; }
+.restock-pick-row:hover { background: var(--a-hover, #f2f5f6); }
+.restock-qty-input { width: 96px !important; min-height: 34px !important; text-align: right; }
+
+@media (max-width: 960px) {
+    .restock-picker-grid { grid-template-columns: 1fr; }
+}
+@media print {
+    .ichat-launcher-wrap, .zalo-toast-host { display: none !important; }
+}

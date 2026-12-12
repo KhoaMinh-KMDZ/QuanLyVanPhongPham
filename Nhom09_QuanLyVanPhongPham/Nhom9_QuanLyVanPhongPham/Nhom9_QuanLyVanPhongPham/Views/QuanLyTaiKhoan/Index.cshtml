@@ -1,0 +1,178 @@
+@model DanhSachTaiKhoanQuanTri
+@{
+    ViewBag.Title = "Tài khoản";
+    var trangThaiList = new SelectList(new[] {
+        new { Ma = "hoat-dong", Ten = "Đang hoạt động" },
+        new { Ma = "da-khoa", Ten = "Đã khóa" }
+    }, "Ma", "Ten", Model.TrangThai);
+    var coLoc = !string.IsNullOrEmpty(Model.TuKhoa) || !string.IsNullOrEmpty(Model.Quyen) || !string.IsNullOrEmpty(Model.TrangThai);
+
+    Func<string, string, string, string> taoUrl = (tk, q, tt) => Url.Action("Index", "QuanLyTaiKhoan", new
+    {
+        tuKhoa = string.IsNullOrEmpty(tk) ? null : tk,
+        quyen = string.IsNullOrEmpty(q) ? null : q,
+        trangThai = string.IsNullOrEmpty(tt) ? null : tt
+    });
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>
+            <span>Quản lý tài khoản</span>
+            <span class="admin-badge is-neutral">@Model.TaiKhoan.Count tài khoản</span>
+        </h1>
+        <p class="admin-page-sub">Phân quyền Admin, Nhân viên, Khách hàng và kiểm soát trạng thái đăng nhập.</p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-primary" href="@Url.Action("Them", "QuanLyTaiKhoan")">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Thêm tài khoản</span>
+        </a>
+    </div>
+</div>
+
+<nav class="admin-tabs" aria-label="Lọc theo vai trò tài khoản">
+    <a class="admin-tab @(string.IsNullOrEmpty(Model.Quyen) ? "is-active" : "")"
+       href="@taoUrl(Model.TuKhoa, null, Model.TrangThai)"
+       aria-current="@(string.IsNullOrEmpty(Model.Quyen) ? "page" : null)">
+        <span>Tất cả</span><span class="admin-tab-count">@Model.TongTatCa</span>
+    </a>
+    <a class="admin-tab @(Model.Quyen == "admin" ? "is-active" : "")"
+       href="@taoUrl(Model.TuKhoa, "admin", Model.TrangThai)"
+       aria-current="@(Model.Quyen == "admin" ? "page" : null)">
+        <span>Admin</span><span class="admin-tab-count">@Model.SoAdmin</span>
+    </a>
+    <a class="admin-tab @(Model.Quyen == "nhan-vien" ? "is-active" : "")"
+       href="@taoUrl(Model.TuKhoa, "nhan-vien", Model.TrangThai)"
+       aria-current="@(Model.Quyen == "nhan-vien" ? "page" : null)">
+        <span>Nhân viên</span><span class="admin-tab-count">@Model.SoNhanVien</span>
+    </a>
+    <a class="admin-tab @(Model.Quyen == "khach-hang" ? "is-active" : "")"
+       href="@taoUrl(Model.TuKhoa, "khach-hang", Model.TrangThai)"
+       aria-current="@(Model.Quyen == "khach-hang" ? "page" : null)">
+        <span>Khách hàng</span><span class="admin-tab-count">@Model.SoKhachHang</span>
+    </a>
+</nav>
+
+<div class="admin-toolbar-card">
+    @using (Html.BeginForm("Index", "QuanLyTaiKhoan", FormMethod.Get, null))
+    {
+        if (!string.IsNullOrEmpty(Model.Quyen))
+        {
+            <input type="hidden" name="quyen" value="@Model.Quyen" />
+        }
+        <div class="admin-toolbar-row">
+            <div class="admin-search-group">
+                <label for="tuKhoa">Tìm tên đăng nhập, họ tên hoặc email</label>
+                <div class="admin-search-input-wrap">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" id="tuKhoa" name="tuKhoa" value="@Model.TuKhoa" placeholder="Nhập từ khóa…" />
+                </div>
+            </div>
+            <div class="admin-filter-field">
+                <label for="trangThai">Trạng thái</label>
+                @Html.DropDownList("trangThai", trangThaiList, "Tất cả")
+            </div>
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-funnel" aria-hidden="true"></i><span>Lọc</span>
+            </button>
+            @if (coLoc)
+            {
+                <a class="admin-btn admin-btn-ghost" href="@Url.Action("Index", "QuanLyTaiKhoan")">Xóa lọc</a>
+            }
+        </div>
+    }
+</div>
+
+@if (Model.TaiKhoan.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        <h3>Không có tài khoản phù hợp</h3>
+        <p>Thử đổi từ khóa hoặc xóa bộ lọc hiện tại.</p>
+        @if (coLoc)
+        {
+            <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("Index", "QuanLyTaiKhoan")">Xem tất cả tài khoản</a>
+        }
+    </div>
+}
+else
+{
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Tài khoản</th>
+                    <th scope="col">Họ tên &amp; Email</th>
+                    <th scope="col">Vai trò</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="is-num">Số đơn</th>
+                    <th scope="col" class="is-num" title="Tổng tiền các đơn đã hoàn thành">Tổng đã mua</th>
+                    <th scope="col" class="admin-col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tk in Model.TaiKhoan)
+                {
+                    var laMinh = tk.MaTaiKhoan == Model.MaHienTai;
+                    var lopVaiTro = tk.Quyen == QuyenTaiKhoan.Admin ? "is-accent"
+                        : tk.Quyen == QuyenTaiKhoan.NhanVien ? "is-info" : "is-neutral";
+                    var tenVaiTro = tk.Quyen == QuyenTaiKhoan.Admin ? "Admin"
+                        : tk.Quyen == QuyenTaiKhoan.NhanVien ? "Nhân viên" : "Khách hàng";
+                    <tr>
+                        <td>
+                            <span class="admin-cell-primary">@tk.TenDangNhap</span>
+                            @if (laMinh)
+                            {
+                                <span class="admin-cell-sub">Đang đăng nhập</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="admin-cell-primary">@tk.HoTen</span>
+                            <span class="admin-cell-sub">@tk.Email</span>
+                        </td>
+                        <td><span class="admin-badge @lopVaiTro">@tenVaiTro</span></td>
+                        <td>
+                            <span class="admin-badge @(tk.TrangThai ? "is-success" : "is-danger")">
+                                <span class="admin-badge-dot" aria-hidden="true"></span>
+                                @(tk.TrangThai ? "Hoạt động" : "Đã khóa")
+                            </span>
+                        </td>
+                        <td class="is-num">@(tk.Quyen == QuyenTaiKhoan.KhachHang ? tk.SoDon.ToString("N0") : "—")</td>
+                        <td class="is-num">@(tk.Quyen == QuyenTaiKhoan.KhachHang ? tk.TongDaMua.ToString("#,0.##") + " đ" : "—")</td>
+                        <td class="admin-col-actions">
+                            <div class="admin-row-actions">
+                                @if (tk.Quyen == QuyenTaiKhoan.KhachHang)
+                                {
+                                    <a class="admin-btn admin-btn-ghost admin-btn-sm" href="@Url.Action("Index", "QuanLyDonHang", new { maTaiKhoan = tk.MaTaiKhoan })">Xem đơn</a>
+                                }
+                                @if (!laMinh)
+                                {
+                                    <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("Sua", "QuanLyTaiKhoan", new { id = tk.MaTaiKhoan })">Phân quyền</a>
+                                    using (Html.BeginForm("ChuyenTrangThai", "QuanLyTaiKhoan", new { id = tk.MaTaiKhoan, khoa = tk.TrangThai }, FormMethod.Post,
+                                        new
+                                        {
+                                            data_confirm = tk.TrangThai
+                                                ? "Khóa tài khoản \"" + tk.TenDangNhap + "\"? Người dùng này sẽ bị chặn đăng nhập ngay lập tức."
+                                                : "Mở khóa tài khoản \"" + tk.TenDangNhap + "\"?",
+                                            data_confirm_label = tk.TrangThai ? "Khóa tài khoản" : "Mở khóa"
+                                        }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button class="admin-btn @(tk.TrangThai ? "admin-btn-danger" : "admin-btn-ghost") admin-btn-sm" type="submit">
+                                            <i class="bi @(tk.TrangThai ? "bi-lock" : "bi-unlock")" aria-hidden="true"></i>
+                                            <span>@(tk.TrangThai ? "Khóa" : "Mở khóa")</span>
+                                        </button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="admin-badge is-neutral">Bạn</span>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,66 @@
+﻿@model IReadOnlyList<MaGiamGia>
+@{ ViewBag.Title = "Mã giảm giá"; }
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>
+            <span>Mã giảm giá</span>
+            <span class="admin-badge is-neutral">@Model.Count mã</span>
+        </h1>
+        <p class="admin-page-sub">Quản lý voucher giảm theo phần trăm hoặc số tiền cố định (mỗi khách dùng tối đa 1 lần).</p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-primary" href="@Url.Action("Sua", "QuanLyMaGiamGia")">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Thêm mã giảm giá</span>
+        </a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+        <h3>Chưa có mã giảm giá</h3>
+        <p>Tạo mã giảm giá mới để khuyến khích khách hàng đặt đơn.</p>
+    </div>
+}
+else
+{
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Mã</th>
+                    <th scope="col" class="is-num">Mức giảm</th>
+                    <th scope="col" class="is-num">Đơn tối thiểu</th>
+                    <th scope="col">Hết hạn</th>
+                    <th scope="col" class="is-num">Đã dùng</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="admin-col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model)
+                {
+                    var trangThaiText = !row.TrangThai ? "Tạm tắt" : row.HetHan <= DateTime.Now ? "Hết hạn" : row.LuotDaDung >= row.LuotToiDa ? "Hết lượt" : "Hoạt động";
+                    var trangThaiLop = trangThaiText == "Hoạt động" ? "is-success" : trangThaiText == "Tạm tắt" ? "is-neutral" : "is-danger";
+                    <tr>
+                        <td><a class="admin-order-id" href="@Url.Action("Sua", "QuanLyMaGiamGia", new { id = row.Ma })">@row.Ma</a></td>
+                        <td class="is-num"><span class="admin-badge is-accent">@(row.PhanTram.HasValue ? row.PhanTram.Value.ToString("#,0.##") + "%" : row.SoTien.Value.ToString("#,0.##") + " đ")</span></td>
+                        <td class="is-num">@row.DonToiThieu.ToString("#,0.##") đ</td>
+                        <td>@row.HetHan.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="is-num">@row.LuotDaDung / @row.LuotToiDa</td>
+                        <td>
+                            <span class="admin-badge @trangThaiLop">
+                                <span class="admin-badge-dot" aria-hidden="true"></span>@trangThaiText
+                            </span>
+                        </td>
+                        <td class="admin-col-actions">
+                            <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("Sua", "QuanLyMaGiamGia", new { id = row.Ma })">Sửa</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

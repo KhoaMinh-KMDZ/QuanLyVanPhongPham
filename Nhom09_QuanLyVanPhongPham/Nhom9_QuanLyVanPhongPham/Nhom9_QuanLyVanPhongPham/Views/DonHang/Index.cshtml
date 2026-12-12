@@ -1,0 +1,27 @@
+﻿@model DonCuaToi
+@{ ViewBag.Title = "Đơn của tôi"; }
+<div data-orders-ajax-root>
+    <h1>Đơn của tôi</h1>
+    @using (Html.BeginForm("Index", "DonHang", FormMethod.Get, new { @class = "filters", data_orders_filter = "true" }))
+    {
+        <label for="trangThai">Trạng thái
+            @Html.DropDownList("trangThai", new SelectList(TrangThaiDonHang.Ten, "Key", "Value", Model.TrangThai), "Tất cả")
+        </label>
+        <button class="button" type="submit">Lọc đơn</button>
+    }
+    @Html.Partial("_BangDonHang", Model.DonHang)
+    @if (Model.Trang > 1 || Model.CoTrangSau)
+    {
+        <nav class="paging" aria-label="Trang đơn của tôi">
+            @if (Model.Trang > 1)
+            {
+                @Html.ActionLink("Trang trước", "Index", new { trang = Model.Trang - 1, trangThai = Model.TrangThai })
+            }
+            <span>Trang @Model.Trang</span>
+            @if (Model.CoTrangSau)
+            {
+                @Html.ActionLink("Trang sau", "Index", new { trang = Model.Trang + 1, trangThai = Model.TrangThai })
+            }
+        </nav>
+    }
+</div>

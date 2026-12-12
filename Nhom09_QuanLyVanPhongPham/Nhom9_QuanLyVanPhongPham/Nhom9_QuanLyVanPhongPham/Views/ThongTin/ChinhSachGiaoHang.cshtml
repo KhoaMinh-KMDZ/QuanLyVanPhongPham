@@ -1,0 +1,111 @@
+@{
+    ViewBag.Title = "Chính sách giao hàng";
+    var phi = (decimal)(ViewBag.PhiVanChuyen ?? 25000m);
+    var mienPhiTu = (decimal)(ViewBag.MienPhiTu ?? 300000m);
+}
+
+<article class="info-page">
+    <section class="info-hero">
+        <span class="info-kicker"><i class="bi bi-truck" aria-hidden="true"></i> Vận chuyển &amp; Giao nhận</span>
+        <h1>Chính sách giao hàng <em>nhanh chóng, an toàn</em></h1>
+        <p class="info-lead">
+            Mọi đơn hàng tại Góc Văn Phòng đều được kiểm tra số lượng, đóng gói chống va đập kỹ lưỡng và hỗ trợ
+            đồng kiểm trực tiếp trước khi thanh toán.
+        </p>
+    </section>
+
+    <section class="info-highlights-3" aria-label="Tóm tắt phí và thời gian giao hàng">
+        <div class="info-metric-card">
+            <span class="info-icon-circle"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+            <strong>@phi.ToString("#,0") đ</strong>
+            <span>Phí giao hàng tiêu chuẩn toàn quốc</span>
+        </div>
+        <div class="info-metric-card is-accent">
+            <span class="info-icon-circle"><i class="bi bi-gift-fill" aria-hidden="true"></i></span>
+            <strong>Miễn phí vận chuyển</strong>
+            <span>Cho đơn hàng từ @mienPhiTu.ToString("#,0") đ trở lên</span>
+        </div>
+        <div class="info-metric-card">
+            <span class="info-icon-circle"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+            <strong>1 – 4 ngày làm việc</strong>
+            <span>Giao nhanh nội thành TP.HCM &amp; toàn quốc</span>
+        </div>
+    </section>
+
+    <section class="info-card">
+        <span class="info-section-tag">Biểu phí &amp; Thời gian dự kiến</span>
+        <h2>Chi tiết giao hàng theo khu vực</h2>
+        <div class="info-table-wrap">
+            <table class="info-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Khu vực giao nhận</th>
+                        <th scope="col">Thời gian dự kiến</th>
+                        <th scope="col">Phí tiêu chuẩn</th>
+                        <th scope="col">Ưu đãi miễn phí</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Nội thành TP. Hồ Chí Minh</strong><small>Quận Tân Phú và các quận trung tâm</small></td>
+                        <td>1 – 2 ngày làm việc</td>
+                        <td>@phi.ToString("#,0") đ</td>
+                        <td>Miễn phí từ @mienPhiTu.ToString("#,0") đ</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ngoại thành TP.HCM &amp; các tỉnh lân cận</strong><small>Bình Dương, Đồng Nai, Long An…</small></td>
+                        <td>2 – 3 ngày làm việc</td>
+                        <td>@phi.ToString("#,0") đ</td>
+                        <td>Miễn phí từ @mienPhiTu.ToString("#,0") đ</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Các tỉnh thành khác trên toàn quốc</strong><small>Giao tận nơi qua đối tác vận chuyển</small></td>
+                        <td>3 – 4 ngày làm việc</td>
+                        <td>@phi.ToString("#,0") đ</td>
+                        <td>Miễn phí từ @mienPhiTu.ToString("#,0") đ</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="info-steps-section">
+        <div class="info-section-head">
+            <span class="info-section-tag">Quy trình xử lý</span>
+            <h2>4 bước giao nhận minh bạch từ lúc đặt đơn</h2>
+        </div>
+        <div class="info-steps-grid">
+            <div class="info-step-card">
+                <span class="info-step-num">01</span>
+                <h3>Tiếp nhận đơn hàng</h3>
+                <p>Hệ thống tự động ghi nhận đơn và tính ngày giao dự kiến ngay khi bạn hoàn tất đặt mua.</p>
+            </div>
+            <div class="info-step-card">
+                <span class="info-step-num">02</span>
+                <h3>Xác nhận &amp; Đóng gói</h3>
+                <p>Nhân viên kiểm đủ từng phân loại, bọc chống sốc cẩn thận trong giờ làm việc (Thứ 2 – Thứ 7).</p>
+            </div>
+            <div class="info-step-card">
+                <span class="info-step-num">03</span>
+                <h3>Vận chuyển tận nơi</h3>
+                <p>Đơn chuyển sang trạng thái Đang giao, bưu tá sẽ gọi điện hẹn trước khi đến địa chỉ nhận.</p>
+            </div>
+            <div class="info-step-card">
+                <span class="info-step-num">04</span>
+                <h3>Đồng kiểm &amp; COD</h3>
+                <p>Bạn được kiểm tra đúng mẫu mã, số lượng và tình trạng hàng rồi mới thanh toán tiền mặt.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="info-callout">
+        <div>
+            <h3><i class="bi bi-info-circle-fill" aria-hidden="true"></i> Lưu ý khi nhận hàng</h3>
+            <p class="mb-0">
+                Trường hợp gói hàng có dấu hiệu móp méo, ướt hoặc thiếu sản phẩm, quý khách vui lòng chụp ảnh/quay video mở hộp
+                và liên hệ ngay qua <strong>Hotline 1900 6868</strong> hoặc khung <strong>Chat hỗ trợ</strong> để được xử lý ngay.
+            </p>
+        </div>
+        <a class="button" href="@Url.Action("ChinhSachDoiTra", "ThongTin")">Xem chính sách đổi trả →</a>
+    </section>
+</article>

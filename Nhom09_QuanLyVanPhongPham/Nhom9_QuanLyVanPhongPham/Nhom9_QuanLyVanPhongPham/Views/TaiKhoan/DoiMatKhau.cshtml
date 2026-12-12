@@ -1,0 +1,111 @@
+@model DoiMatKhau
+@{
+    ViewBag.Title = "Đổi mật khẩu";
+    var tk = ViewBag.TaiKhoanHienTai as TaiKhoan;
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=2" rel="stylesheet" />
+}
+
+<div class="auth-shell">
+    <section class="auth-split" aria-labelledby="auth-title">
+        <div class="auth-art" aria-hidden="true">
+            <span class="auth-art-mark">G</span>
+            <h2>Bảo vệ<br />tài khoản của bạn.</h2>
+            <p>Cập nhật mật khẩu mới định kỳ giúp bảo vệ thông tin đặt hàng và thu hồi các phiên đăng nhập trên thiết bị khác.</p>
+            <div class="auth-art-note">
+                <i class="bi bi-shield-check"></i>
+                <span>Giữ phiên trên trình duyệt hiện tại</span>
+            </div>
+        </div>
+
+        <div class="auth-content">
+            <div class="auth-head">
+                <h1 id="auth-title">Đổi mật khẩu</h1>
+                <p class="auth-desc">Nhập mật khẩu hiện tại và mật khẩu mới bạn muốn sử dụng.</p>
+            </div>
+
+            @if (tk != null && tk.CanDoiMatKhau)
+            {
+                <div class="auth-status is-warning" role="status">
+                    <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+                    <span>Tài khoản của bạn cần đổi mật khẩu mới trước khi tiếp tục sử dụng hệ thống.</span>
+                </div>
+            }
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @using (Html.BeginForm("DoiMatKhau", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.MatKhauCu)
+                    <div class="password-field">
+                        @Html.PasswordFor(m => m.MatKhauCu, new { autocomplete = "current-password", required = "required", maxlength = "128", autofocus = "autofocus" })
+                        <button type="button" class="password-toggle" data-password-toggle="MatKhauCu"
+                                aria-label="Hiện mật khẩu hiện tại" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    @Html.ValidationMessageFor(m => m.MatKhauCu)
+                </div>
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.MatKhauMoi)
+                    <div class="password-field">
+                        @Html.PasswordFor(m => m.MatKhauMoi, new { autocomplete = "new-password", required = "required", minlength = "8", maxlength = "128", data_pw_source = "true" })
+                        <button type="button" class="password-toggle" data-password-toggle="MatKhauMoi"
+                                aria-label="Hiện mật khẩu mới" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <ul class="password-rules" aria-label="Quy tắc mật khẩu">
+                        <li data-pw-rule="min8"><i class="bi bi-circle" aria-hidden="true"></i><span>Tối thiểu 8 ký tự</span></li>
+                        <li data-pw-rule="max128"><i class="bi bi-circle" aria-hidden="true"></i><span>Không quá 128 ký tự</span></li>
+                    </ul>
+                    @Html.ValidationMessageFor(m => m.MatKhauMoi)
+                </div>
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.NhapLai)
+                    <div class="password-field">
+                        @Html.PasswordFor(m => m.NhapLai, new { autocomplete = "new-password", required = "required", maxlength = "128", data_pw_confirm = "true" })
+                        <button type="button" class="password-toggle" data-password-toggle="NhapLai"
+                                aria-label="Hiện mật khẩu xác nhận" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="password-match" data-pw-match-status aria-live="polite"></p>
+                    @Html.ValidationMessageFor(m => m.NhapLai)
+                </div>
+
+                <button class="button auth-submit" type="submit">Đổi mật khẩu</button>
+            }
+
+            @if (tk != null && tk.Quyen == QuyenTaiKhoan.KhachHang && !tk.CanDoiMatKhau)
+            {
+                <div class="auth-links">
+                    <p>
+                        <a class="auth-home-link" href="@Url.Action("HoSo", "TaiKhoan")">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Về hồ sơ khách hàng</span>
+                        </a>
+                    </p>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/tai-khoan.js")?v=1" defer></script>
+}

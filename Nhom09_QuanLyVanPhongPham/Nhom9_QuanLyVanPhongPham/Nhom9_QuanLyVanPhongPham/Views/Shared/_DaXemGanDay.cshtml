@@ -1,0 +1,28 @@
+@model IReadOnlyList<MatHang>
+@if (Model != null && Model.Count > 0)
+{
+    <section class="wrap shop-section recent-carousel-section" aria-labelledby="da-xem-gan-day" data-suggest-carousel>
+        <div class="shop-section-heading">
+            <div>
+                <h2 id="da-xem-gan-day">Đã xem gần đây</h2>
+                <p class="home-carousel-sub">@Model.Count sản phẩm bạn vừa ghé xem</p>
+            </div>
+        </div>
+        <div class="suggest-carousel-wrap">
+            <button type="button" class="suggest-arrow suggest-arrow-prev" data-carousel-prev aria-label="Sản phẩm đã xem trước" hidden>
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <div class="suggest-carousel-track" data-carousel-track>
+                @foreach (var sp in Model)
+                {
+                    <div class="suggest-carousel-slide">
+                        @Html.Partial("_TheSanPham", sp)
+                    </div>
+                }
+            </div>
+            <button type="button" class="suggest-arrow suggest-arrow-next" data-carousel-next aria-label="Sản phẩm đã xem tiếp theo">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+    </section>
+}

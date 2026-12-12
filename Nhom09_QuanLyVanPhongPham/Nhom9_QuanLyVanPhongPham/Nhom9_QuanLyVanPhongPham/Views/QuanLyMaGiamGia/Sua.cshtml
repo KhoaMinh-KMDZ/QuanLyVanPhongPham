@@ -1,0 +1,82 @@
+﻿@model MaGiamGiaNhap
+@{
+    var ma = (string)ViewBag.MaHienTai;
+    ViewBag.Title = ma == null ? "Thêm mã giảm giá" : "Sửa mã giảm giá";
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "QuanLyMaGiamGia")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Mã giảm giá</span></a>
+        </p>
+        <h1>@ViewBag.Title</h1>
+    </div>
+</div>
+
+@using (Html.BeginForm("Sua", "QuanLyMaGiamGia", new { id = ma }, FormMethod.Post, new { @class = "admin-form-card" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="admin-form-body">
+        @Html.ValidationSummary(true)
+
+        <div class="admin-form-grid">
+            <div class="field is-full">
+                <label for="Ma">Mã giảm giá</label>
+                @if (ma == null)
+                {
+                    @Html.TextBoxFor(m => m.Ma, new { maxlength = "32", required = "required" })
+                    @Html.ValidationMessageFor(m => m.Ma)
+                }
+                else
+                {
+                    <p style="margin:.25rem 0 0;"><span class="admin-badge is-accent">@ma</span></p>
+                    @Html.HiddenFor(m => m.Ma)
+                }
+            </div>
+
+            <p class="admin-page-sub is-full" style="margin:0;">Điền một mức giảm (phần trăm hoặc số tiền cố định) và để trống mức còn lại.</p>
+
+            <div class="field">
+                <label for="PhanTram">Phần trăm giảm (%)</label>
+                @Html.TextBoxFor(m => m.PhanTram, new { inputmode = "decimal" })
+                @Html.ValidationMessageFor(m => m.PhanTram)
+            </div>
+            <div class="field">
+                <label for="SoTien">Giảm cố định (đ)</label>
+                @Html.TextBoxFor(m => m.SoTien, new { inputmode = "decimal" })
+                @Html.ValidationMessageFor(m => m.SoTien)
+            </div>
+
+            <div class="field">
+                <label for="DonToiThieu">Đơn tối thiểu (đ)</label>
+                @Html.TextBoxFor(m => m.DonToiThieu, new { inputmode = "decimal", required = "required" })
+                @Html.ValidationMessageFor(m => m.DonToiThieu)
+            </div>
+            <div class="field">
+                <label for="LuotToiDa">Tổng lượt sử dụng</label>
+                @Html.TextBoxFor(m => m.LuotToiDa, new { type = "number", min = "1", required = "required" })
+                @Html.ValidationMessageFor(m => m.LuotToiDa)
+            </div>
+
+            <div class="field is-full">
+                <label for="HetHan">Thời điểm hết hạn</label>
+                @Html.TextBoxFor(m => m.HetHan, "{0:yyyy-MM-ddTHH:mm}", new { type = "datetime-local", required = "required" })
+                @Html.ValidationMessageFor(m => m.HetHan)
+            </div>
+
+            <div class="field is-full">
+                <label class="admin-check-row">
+                    @Html.CheckBoxFor(m => m.TrangThai)
+                    <span>Kích hoạt mã giảm giá</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-form-footer">
+        <button class="admin-btn admin-btn-primary" type="submit">
+            <i class="bi bi-check2" aria-hidden="true"></i><span>Lưu mã giảm giá</span>
+        </button>
+        <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "QuanLyMaGiamGia")">Hủy</a>
+    </div>
+}

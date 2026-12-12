@@ -1,0 +1,270 @@
+@model DanhSachSanPhamQuanTri
+@{
+    ViewBag.Title = "Sản phẩm";
+    var taiKhoan = ViewBag.TaiKhoanHienTai as TaiKhoan;
+    var laAdmin = taiKhoan != null && taiKhoan.Quyen == QuyenTaiKhoan.Admin;
+    var danhMuc = ((IEnumerable<LoaiSanPham>)ViewBag.DanhMuc ?? Enumerable.Empty<LoaiSanPham>()).ToList();
+    var tenLoaiDangChon = Model.MaLoai.HasValue
+        ? danhMuc.Where(l => l.MaLoai == Model.MaLoai.Value).Select(l => l.TenLoai).FirstOrDefault()
+        : null;
+
+    var trangThaiList = new SelectList(new[] {
+        new { Ma = "dang-ban", Ten = "Đang bán" },
+        new { Ma = "ngung-ban", Ten = "Ngừng bán" }
+    }, "Ma", "Ten", Model.TrangThai);
+
+    var sapXepList = new SelectList(new[] {
+        new { Ma = "ma-tang", Ten = "Mã tăng dần" },
+        new { Ma = "ten-az", Ten = "Tên A → Z" },
+        new { Ma = "moi-nhat", Ten = "Mã mới nhất" },
+        new { Ma = "gia-tang", Ten = "Giá tăng dần" },
+        new { Ma = "gia-giam", Ten = "Giá giảm dần" },
+        new { Ma = "ton-tang", Ten = "Tồn kho thấp trước" },
+        new { Ma = "ton-giam", Ten = "Tồn kho cao trước" }
+    }, "Ma", "Ten", Model.SapXep);
+
+    var coLoc = !string.IsNullOrEmpty(Model.TuKhoa)
+        || Model.MaLoai.HasValue
+        || !string.IsNullOrEmpty(Model.TrangThai)
+        || (Model.SapXep != null && Model.SapXep != "ma-tang");
+
+    Func<string, int?, string, string, int?, string> taoUrl = (tk, ml, tt, sx, tr) => Url.Action("Index", "QuanLySanPham", new
+    {
+        tuKhoa = string.IsNullOrEmpty(tk) ? null : tk,
+        maLoai = ml,
+        trangThai = string.IsNullOrEmpty(tt) ? null : tt,
+        sapXep = string.IsNullOrEmpty(sx) || sx == "ma-tang" ? null : sx,
+        trang = tr.HasValue && tr.Value > 1 ? tr : null
+    });
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>
+            <span>Quản lý sản phẩm</span>
+            <span class="admin-badge is-neutral">@Model.TongSo sản phẩm</span>
+        </h1>
+        <p class="admin-page-sub">@(laAdmin ? "Quản lý sản phẩm, phân loại hàng, giá bán và trạng thái kinh doanh." : "Tra cứu danh sách sản phẩm, giá bán và tồn kho.")</p>
+    </div>
+    @if (laAdmin)
+    {
+        <div class="admin-page-actions">
+            <a class="admin-btn admin-btn-primary" href="@Url.Action("Sua", "QuanLySanPham")">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Thêm sản phẩm</span>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="admin-toolbar-card">
+    @using (Html.BeginForm("Index", "QuanLySanPham", FormMethod.Get, null))
+    {
+        <div class="admin-toolbar-row">
+            <div class="admin-search-group">
+                <label for="tuKhoa">Tìm tên hoặc mã sản phẩm</label>
+                <div class="admin-search-input-wrap">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" id="tuKhoa" name="tuKhoa" value="@Model.TuKhoa"
+                           placeholder="Tên sản phẩm, thương hiệu hoặc mã…" />
+                </div>
+            </div>
+            <div class="admin-filter-field">
+                <label for="maLoai">Danh mục</label>
+                @Html.DropDownList("maLoai", new SelectList(danhMuc, "MaLoai", "TenLoai", Model.MaLoai), "Tất cả danh mục")
+            </div>
+            <div class="admin-filter-field">
+                <label for="trangThai">Trạng thái</label>
+                @Html.DropDownList("trangThai", trangThaiList, "Tất cả")
+            </div>
+            <div class="admin-filter-field">
+                <label for="sapXep">Sắp xếp</label>
+                @Html.DropDownList("sapXep", sapXepList)
+            </div>
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-funnel" aria-hidden="true"></i><span>Lọc</span>
+            </button>
+            @if (coLoc)
+            {
+                <a class="admin-btn admin-btn-ghost" href="@Url.Action("Index", "QuanLySanPham")">Xóa lọc</a>
+            }
+        </div>
+    }
+
+    @if (coLoc)
+    {
+        <div class="admin-active-filters" aria-label="Bộ lọc sản phẩm đang áp dụng">
+            <span class="admin-active-label">Đang lọc:</span>
+            @if (!string.IsNullOrEmpty(Model.TuKhoa))
+            {
+                <a class="admin-filter-chip" href="@taoUrl(null, Model.MaLoai, Model.TrangThai, Model.SapXep, 1)">
+                    <span>Từ khóa: "@Model.TuKhoa"</span><i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            @if (Model.MaLoai.HasValue)
+            {
+                <a class="admin-filter-chip" href="@taoUrl(Model.TuKhoa, null, Model.TrangThai, Model.SapXep, 1)">
+                    <span>Danh mục: @(tenLoaiDangChon ?? ("#" + Model.MaLoai))</span><i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            @if (!string.IsNullOrEmpty(Model.TrangThai))
+            {
+                <a class="admin-filter-chip" href="@taoUrl(Model.TuKhoa, Model.MaLoai, null, Model.SapXep, 1)">
+                    <span>Trạng thái: @(Model.TrangThai == "dang-ban" ? "Đang bán" : "Ngừng bán")</span><i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            <a class="admin-clear-filters" href="@Url.Action("Index", "QuanLySanPham")">Xóa tất cả</a>
+        </div>
+    }
+</div>
+
+@if (Model.SanPham.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-box-seam" aria-hidden="true"></i>
+        <h3>Không tìm thấy sản phẩm phù hợp</h3>
+        <p>Thử đổi từ khóa, chọn danh mục khác hoặc xóa bộ lọc hiện tại.</p>
+        @if (coLoc)
+        {
+            <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("Index", "QuanLySanPham")">Xem tất cả sản phẩm</a>
+        }
+    </div>
+}
+else
+{
+    if (laAdmin)
+    {
+        using (Html.BeginForm("HangLoat", "QuanLySanPham", new { Model.TuKhoa, Model.MaLoai, Model.TrangThai, Model.SapXep, Model.Trang },
+            FormMethod.Post, new { id = "hang-loat-san-pham", @class = "admin-bulk-bar", hidden = "hidden", style = "display:none" }))
+        {
+            @Html.AntiForgeryToken()
+            <strong data-bulk-product-count aria-live="polite"></strong>
+            <div class="admin-bulk-actions">
+                <label>
+                    Thao tác
+                    <select name="thaoTac" required>
+                        <option value="">Chọn thao tác</option>
+                        <option value="bat">Bật bán</option>
+                        <option value="ngung">Ngừng bán</option>
+                        <option value="chuyen">Chuyển danh mục</option>
+                    </select>
+                </label>
+                <label data-bulk-product-category hidden>
+                    Danh mục con
+                    @Html.DropDownList("loaiMoi", new SelectList(danhMuc.Where(loai => loai.MaLoaiCha.HasValue), "MaLoai", "TenLoai"), "Chọn danh mục con")
+                </label>
+                <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm">Áp dụng</button>
+            </div>
+        }
+    }
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    @if (laAdmin)
+                    {
+                        <th scope="col" class="admin-col-check">
+                            <input type="checkbox" data-select-all-products aria-label="Chọn tất cả sản phẩm trên trang" />
+                        </th>
+                    }
+                    <th scope="col">Mã</th>
+                    <th scope="col">Sản phẩm &amp; phân loại</th>
+                    <th scope="col">Danh mục</th>
+                    <th scope="col" class="is-num">Đơn giá</th>
+                    <th scope="col" class="is-num">Tồn kho</th>
+                    <th scope="col">Trạng thái</th>
+                    @if (laAdmin)
+                    {
+                        <th scope="col" class="admin-col-actions">Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.SanPham)
+                {
+                    var sp = row.SanPham;
+                    var laBienThe = row.MaGoc.HasValue;
+                    <tr>
+                        @if (laAdmin)
+                        {
+                            <td class="admin-col-check">
+                                <input type="checkbox" name="maChon" form="hang-loat-san-pham" value="@sp.MaSanPham" aria-label="Chọn @sp.TenSanPham" />
+                            </td>
+                        }
+                        <td><span class="admin-order-id">#@sp.MaSanPham</span></td>
+                        <td>
+                            <div class="admin-prod-title">
+                                <span class="admin-cell-primary">@sp.TenSanPham</span>
+                                @if (laBienThe && !string.IsNullOrWhiteSpace(row.TenTuyChon))
+                                {
+                                    <span class="admin-variant-chip">@row.TenTuyChon</span>
+                                }
+                                else if (row.CoBienThe)
+                                {
+                                    <span class="admin-badge is-info">@row.SoBienThe phân loại</span>
+                                }
+                            </div>
+                            @if (laBienThe)
+                            {
+                                <span class="admin-cell-sub">
+                                    Thuộc <a class="admin-parent-link" href="@taoUrl(row.MaGoc.Value.ToString(), null, null, null, 1)">@(row.TenSanPhamGoc ?? ("#" + row.MaGoc))</a>
+                                </span>
+                            }
+                        </td>
+                        <td>@sp.Loai.TenLoai</td>
+                        <td class="is-num"><strong>@sp.DonGia.ToString("#,0.##") đ</strong></td>
+                        <td class="is-num">
+                            @if (row.CoBienThe)
+                            {
+                                <strong>@row.TongTonBienThe.ToString("N0")</strong>
+                                <span class="admin-cell-sub">Tổng phân loại</span>
+                            }
+                            else if (sp.SoLuongTon == 0)
+                            {
+                                <span class="admin-badge is-danger">0 · Hết hàng</span>
+                            }
+                            else if (sp.SoLuongTon <= 5)
+                            {
+                                <span class="admin-badge is-warning">@sp.SoLuongTon · Sắp hết</span>
+                            }
+                            else
+                            {
+                                <strong>@sp.SoLuongTon</strong>
+                            }
+                        </td>
+                        <td>
+                            <span class="admin-badge @(sp.TrangThai ? "is-success" : "is-neutral")">
+                                <span class="admin-badge-dot" aria-hidden="true"></span>
+                                @(sp.TrangThai ? "Đang bán" : "Ngừng bán")
+                            </span>
+                        </td>
+                        @if (laAdmin)
+                        {
+                            <td class="admin-col-actions">
+                                <div class="admin-row-actions">
+                                    <a class="admin-btn admin-btn-secondary admin-btn-sm" href="@Url.Action("Sua", "QuanLySanPham", new { id = sp.MaSanPham })">Sửa</a>
+                                    @using (Html.BeginForm("Xoa", "QuanLySanPham", new { id = sp.MaSanPham, Model.TuKhoa, Model.MaLoai, Model.TrangThai, Model.SapXep, Model.Trang }, FormMethod.Post,
+                                        new { data_confirm = "Bạn muốn xóa hoặc ngừng bán sản phẩm #" + sp.MaSanPham + " (" + sp.TenSanPham + ")?", data_confirm_label = "Xóa / ngừng bán" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button class="admin-btn admin-btn-danger-outline admin-btn-sm" type="submit">Xóa</button>
+                                    }
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @Html.Partial("_AdminPhanTrang", new PhanTrangQuanTri
+    {
+        TrangHienTai = Model.Trang,
+        TongTrang = Model.TongTrang,
+        TongMuc = Model.TongSo,
+        KichThuocTrang = Model.KichThuocTrang,
+        DonVi = "sản phẩm",
+        TaoLienKet = tr => taoUrl(Model.TuKhoa, Model.MaLoai, Model.TrangThai, Model.SapXep, tr)
+    })
+}

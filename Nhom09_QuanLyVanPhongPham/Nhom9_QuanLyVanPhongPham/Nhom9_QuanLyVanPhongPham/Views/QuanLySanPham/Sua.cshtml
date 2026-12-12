@@ -1,0 +1,227 @@
+﻿@model SanPhamNhap
+@{
+    ViewBag.Title = ViewBag.MaSanPham == null ? (Model.MaGoc.HasValue ? "Thêm phân loại sản phẩm" : "Thêm sản phẩm") : "Sửa sản phẩm";
+    var danhMuc = (IEnumerable<LoaiSanPham>)ViewBag.DanhMuc;
+    var tonTheoBienThe = ViewBag.CoBienThe == true;
+    var donViTinh = new[] { "Cái", "Cây", "Cuốn", "Quyển", "Hộp", "Ream", "Gói", "Bộ", "Chiếc", "Tờ", "Cuộn", "Xấp", "Tập" };
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "QuanLySanPham")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quản lý sản phẩm</span></a>
+        </p>
+        <h1>@ViewBag.Title</h1>
+        @if (Model.MaGoc.HasValue)
+        {
+            <p class="admin-page-sub">Thuộc sản phẩm gốc: <strong>@ViewBag.TenGoc</strong> (#@Model.MaGoc)</p>
+        }
+    </div>
+    @if (ViewBag.MaSanPham != null && !Model.MaGoc.HasValue)
+    {
+        <div class="admin-page-actions">
+            @Html.ActionLink("Nhân bản sản phẩm", "Sua", new { saoChepTu = (int)ViewBag.MaSanPham }, new { @class = "admin-btn admin-btn-secondary" })
+        </div>
+    }
+</div>
+
+@using (Html.BeginForm("Sua", "QuanLySanPham", new { id = (int?)ViewBag.MaSanPham }, FormMethod.Post, new { @class = "admin-form-card", enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.MaGoc)
+    @Html.HiddenFor(m => m.TonKhiMo)
+
+    <div class="admin-form-body">
+        @Html.ValidationSummary(true)
+
+        <div class="admin-form-grid">
+            @if (Model.MaGoc.HasValue)
+            {
+                <div class="field is-full">
+                    <label for="TenTuyChon">Tên phân loại</label>
+                    @Html.TextBoxFor(m => m.TenTuyChon, new { required = "required", maxlength = "100" })
+                    @Html.ValidationMessageFor(m => m.TenTuyChon)
+                </div>
+            }
+
+            <div class="field is-full">
+                @Html.LabelFor(m => m.TenSanPham)
+                @Html.TextBoxFor(m => m.TenSanPham, new { maxlength = "200", required = "required" })
+                @Html.ValidationMessageFor(m => m.TenSanPham)
+            </div>
+
+            <div class="field">
+                @Html.LabelFor(m => m.DonGia)
+                @Html.TextBoxFor(m => m.DonGia, "{0:0.##}", new { inputmode = "decimal", required = "required" })
+                @Html.ValidationMessageFor(m => m.DonGia)
+            </div>
+
+            <div class="field">
+                <div id="ton-san-pham-goc" hidden="@(tonTheoBienThe ? "hidden" : null)">
+                    @Html.LabelFor(m => m.SoLuongTon)
+                    @Html.TextBoxFor(m => m.SoLuongTon, new { type = "number", min = "0", required = "required" })
+                </div>
+                @if (!Model.MaGoc.HasValue)
+                {
+                    <p class="admin-page-sub" id="ghi-chu-ton-tuy-chon" hidden="@(!tonTheoBienThe ? "hidden" : null)">
+                        Tồn kho được tính theo từng phân loại bên dưới.
+                    </p>
+                }
+                @Html.ValidationMessageFor(m => m.SoLuongTon)
+            </div>
+
+            @if (!Model.MaGoc.HasValue)
+            {
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.MaLoai)
+                    @Html.DropDownListFor(m => m.MaLoai, new SelectList(danhMuc, "MaLoai", "TenLoai", Model.MaLoai), "Chọn danh mục", new { required = "required" })
+                    @Html.ValidationMessageFor(m => m.MaLoai)
+                </div>
+            }
+
+            @if (Model.MaGoc.HasValue)
+            {
+                <div class="field">
+                    @Html.LabelFor(m => m.ThuongHieu)
+                    @Html.TextBoxFor(m => m.ThuongHieu, new { @readonly = "readonly" })
+                </div>
+                <div class="field">
+                    @Html.LabelFor(m => m.DonViTinh)
+                    @Html.TextBoxFor(m => m.DonViTinh, new { @readonly = "readonly" })
+                </div>
+            }
+            else
+            {
+                <div class="field">
+                    @Html.LabelFor(m => m.ThuongHieu)
+                    @Html.TextBoxFor(m => m.ThuongHieu, new { list = "thuong-hieu-goi-y", maxlength = "100", required = "required", placeholder = "Ví dụ: Thiên Long, Deli, Excel, Hồng Hà..." })
+                    <datalist id="thuong-hieu-goi-y">
+                        @foreach (var ten in (IEnumerable<string>)ViewBag.ThuongHieu)
+                        {
+                            <option value="@ten"></option>
+                        }
+                    </datalist>
+                    @Html.ValidationMessageFor(m => m.ThuongHieu)
+                </div>
+                <div class="field">
+                    @Html.LabelFor(m => m.DonViTinh)
+                    @Html.TextBoxFor(m => m.DonViTinh, new { list = "don-vi-goi-y", maxlength = "30", required = "required" })
+                    <datalist id="don-vi-goi-y">
+                        @foreach (var ten in donViTinh)
+                        {
+                            <option value="@ten"></option>
+                        }
+                    </datalist>
+                    @Html.ValidationMessageFor(m => m.DonViTinh)
+                </div>
+            }
+
+            <div class="field">
+                @Html.LabelFor(m => m.HinhAnh)
+                @Html.TextBoxFor(m => m.HinhAnh, new { maxlength = "255", placeholder = "~/Content/... hoặc https://..." })
+                @Html.ValidationMessageFor(m => m.HinhAnh)
+            </div>
+
+            <div class="field">
+                <label for="anhTaiLen">Tải ảnh đại diện (JPEG/PNG, tối đa 2 MB)</label>
+                <input type="file" id="anhTaiLen" name="anhTaiLen" accept="image/jpeg,image/png" data-image-preview="anh-xem-truoc" />
+                @Html.ValidationMessage("anhTaiLen")
+                <img id="anh-xem-truoc" alt="Ảnh tải lên xem trước" class="upload-preview" hidden />
+            </div>
+
+            <div class="field is-full">
+                @Html.LabelFor(m => m.AnhBoSung)
+                @Html.TextAreaFor(m => m.AnhBoSung, new { rows = "2", maxlength = "3000" })
+                @Html.ValidationMessageFor(m => m.AnhBoSung)
+            </div>
+
+            <div class="field is-full">
+                @Html.LabelFor(m => m.MoTa)
+                @Html.TextAreaFor(m => m.MoTa, new { rows = "4", maxlength = "5000" })
+                @Html.ValidationMessageFor(m => m.MoTa)
+            </div>
+
+            <div class="field is-full">
+                <fieldset class="admin-radio-group">
+                    <legend>Trạng thái bán</legend>
+                    <label>@Html.RadioButtonFor(m => m.TrangThai, true, new { id = "dangBan" }) Đang bán</label>
+                    <label>@Html.RadioButtonFor(m => m.TrangThai, false, new { id = "ngungBan" }) Ngừng bán</label>
+                </fieldset>
+            </div>
+        </div>
+
+        @if (!Model.MaGoc.HasValue)
+        {
+            <section class="admin-options-section" aria-labelledby="tuy-chon-san-pham" data-product-options
+                     data-has-existing-options="@(tonTheoBienThe ? "true" : "false")"
+                     data-opening-stock="@(ViewBag.MaSanPham != null ? Model.TonKhiMo.GetValueOrDefault() : 0)">
+                <h2 id="tuy-chon-san-pham">Phân loại sản phẩm</h2>
+                <div class="admin-table-wrap">
+                    <table class="admin-table admin-options-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tên phân loại</th>
+                                <th scope="col">Giá (đ)</th>
+                                <th scope="col">Tồn kho</th>
+                                <th scope="col">Đang bán</th>
+                                <th scope="col" class="admin-col-actions">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody data-option-rows>
+                            @for (var i = 0; i < Model.TuyChon.Count; i++)
+                            {
+                                <tr data-option-row data-saved="@(Model.TuyChon[i].MaSanPham.HasValue ? "true" : "false")"
+                                    hidden="@(Model.TuyChon[i].Xoa ? "hidden" : null)">
+                                    <td>
+                                        @Html.HiddenFor(m => m.TuyChon[i].MaSanPham)
+                                        @Html.HiddenFor(m => m.TuyChon[i].TonKhiMo)
+                                        @Html.HiddenFor(m => m.TuyChon[i].Xoa, new { data_option_deleted = "" })
+                                        @Html.TextBoxFor(m => m.TuyChon[i].TenTuyChon, new { maxlength = 100, aria_label = "Tên tùy chọn", data_option_edit = "" })
+                                        @Html.ValidationMessageFor(m => m.TuyChon[i].TenTuyChon)
+                                    </td>
+                                    <td>
+                                        @Html.TextBoxFor(m => m.TuyChon[i].DonGia, "{0:0.##}", new { inputmode = "decimal", aria_label = "Giá tùy chọn", data_option_edit = "" })
+                                        @Html.ValidationMessageFor(m => m.TuyChon[i].DonGia)
+                                    </td>
+                                    <td>
+                                        @Html.TextBoxFor(m => m.TuyChon[i].SoLuongTon, new { type = "number", min = 0, aria_label = "Tồn kho tùy chọn", data_option_edit = "" })
+                                        @Html.ValidationMessageFor(m => m.TuyChon[i].SoLuongTon)
+                                    </td>
+                                    <td>@Html.CheckBoxFor(m => m.TuyChon[i].TrangThai, new { aria_label = "Đang bán", data_option_edit = "" })</td>
+                                    <td class="admin-col-actions">
+                                        <button type="button" class="admin-btn admin-btn-danger-outline admin-btn-sm" data-remove-option>Xóa dòng</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <template data-option-template>
+                    <tr data-option-row>
+                        <td><input name="TuyChon[0].TenTuyChon" maxlength="100" aria-label="Tên tùy chọn" data-option-edit required /></td>
+                        <td><input name="TuyChon[0].DonGia" inputmode="decimal" aria-label="Giá tùy chọn" data-option-edit required /></td>
+                        <td><input name="TuyChon[0].SoLuongTon" type="number" min="0" value="0" aria-label="Tồn kho tùy chọn" data-option-edit required /></td>
+                        <td><input name="TuyChon[0].TrangThai" type="checkbox" value="true" aria-label="Đang bán" data-option-edit checked /></td>
+                        <td class="admin-col-actions"><button type="button" class="admin-btn admin-btn-danger-outline admin-btn-sm" data-remove-option>Xóa dòng</button></td>
+                    </tr>
+                </template>
+                <div class="admin-options-actions">
+                    <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-add-option>
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Thêm phân loại</span>
+                    </button>
+                    <label class="admin-check-row" data-transfer-stock hidden>
+                        @Html.CheckBoxFor(m => m.ChuyenTon)
+                        <span>Chuyển tồn hiện tại sang phân loại đầu tiên</span>
+                    </label>
+                </div>
+            </section>
+        }
+    </div>
+
+    <div class="admin-form-footer">
+        <button class="admin-btn admin-btn-primary" type="submit">
+            <i class="bi bi-check2" aria-hidden="true"></i><span>Lưu sản phẩm</span>
+        </button>
+        <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "QuanLySanPham")">Hủy</a>
+    </div>
+}

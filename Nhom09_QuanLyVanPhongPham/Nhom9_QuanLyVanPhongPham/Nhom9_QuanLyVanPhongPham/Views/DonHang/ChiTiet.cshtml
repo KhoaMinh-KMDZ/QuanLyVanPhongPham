@@ -1,0 +1,31 @@
+﻿@model DonHang
+@{
+    ViewBag.Title = "Đơn hàng #" + Model.MaDonHang;
+    ViewData["LaTrangKhach"] = true;
+}
+<p class="crumbs">@Html.ActionLink("Đơn của tôi", "Index")</p>
+<h1>@ViewBag.Title</h1>
+@Html.Partial("_ChiTietDonHang", Model, ViewData)
+
+@if (Model.TrangThai == TrangThaiDonHang.ChoXacNhan)
+{
+    <dialog class="confirm-dialog cancel-order-dialog" id="cancel-order-modal" aria-labelledby="cancel-order-title">
+        @using (Html.BeginForm("Huy", "DonHang", new { id = Model.MaDonHang }, FormMethod.Post, new { @class = "form-stack" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="cancel-dialog-head">
+                <h2 id="cancel-order-title"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Hủy đơn hàng #@Model.MaDonHang</h2>
+                <button type="button" class="cancel-dialog-close" data-close-cancel-modal aria-label="Đóng">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+            <p class="cancel-dialog-desc">Vui lòng cho biết lý do hủy đơn để Góc Văn Phòng hỗ trợ tốt hơn.</p>
+            <label for="lyDo">Lý do hủy đơn <span class="req-star">*</span></label>
+            <textarea id="lyDo" name="lyDo" maxlength="500" required rows="3" placeholder="Ví dụ: Muốn đổi địa chỉ nhận hàng, chọn lại phân loại…"></textarea>
+            <div class="cancel-dialog-actions">
+                <button type="button" class="button secondary" data-close-cancel-modal>Quay lại</button>
+                <button type="submit" class="order-btn-cancel">Xác nhận hủy đơn</button>
+            </div>
+        }
+    </dialog>
+}

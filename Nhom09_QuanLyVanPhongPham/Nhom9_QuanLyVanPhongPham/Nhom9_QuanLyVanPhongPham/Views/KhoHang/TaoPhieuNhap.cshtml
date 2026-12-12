@@ -1,0 +1,134 @@
+@{
+    ViewBag.Title = "Tạo phiếu nhập kho";
+    var tatCaHang = (IReadOnlyList<SanPham>)ViewBag.TatCaHang ?? new SanPham[0];
+    var daChon = (IReadOnlyList<SanPham>)ViewBag.SanPhamDaChon ?? new SanPham[0];
+    var ghiChuCu = (ViewBag.GhiChuCu as string) ?? "";
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "KhoHang")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kho hàng</span></a>
+        </p>
+        <h1>Tạo phiếu yêu cầu nhập kho</h1>
+        <p class="admin-page-sub">Chọn một hoặc nhiều sản phẩm cần nhập bổ sung, điền số lượng và bắt buộc nhập lý do gửi lên Quản trị viên duyệt.</p>
+    </div>
+    <div class="admin-page-actions">
+        <a class="admin-btn admin-btn-secondary" href="@Url.Action("DuyetNhap", "KhoHang")">
+            <i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Phiếu đã gửi</span>
+        </a>
+    </div>
+</div>
+
+<div class="restock-picker-grid" data-restock-builder>
+    <section class="admin-card">
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-search" aria-hidden="true"></i>Chọn sản phẩm cần nhập</h2>
+                <small>Tìm nhanh theo tên hoặc mã hàng, bấm <strong>+ Chọn</strong> để thêm vào phiếu</small>
+            </div>
+        </div>
+        <div class="admin-card-body">
+            <div class="admin-search-input-wrap">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" data-restock-filter placeholder="Tìm tên sản phẩm hoặc mã (#140)…" autocomplete="off" />
+            </div>
+            <div class="restock-search-results" data-restock-pool>
+                @foreach (var sp in tatCaHang)
+                {
+                    var dangChon = daChon.Any(x => x.MaSanPham == sp.MaSanPham);
+                    <div class="restock-pick-row"
+                         data-pick-row
+                         data-id="@sp.MaSanPham"
+                         data-name="@sp.TenSanPham"
+                         data-unit="@sp.DonViTinh"
+                         data-stock="@sp.SoLuongTon"
+                         data-search="@(("#" + sp.MaSanPham + " " + sp.TenSanPham + " " + (sp.Loai != null ? sp.Loai.TenLoai : "")).ToLowerInvariant())">
+                        <div>
+                            <span class="admin-cell-primary">#@sp.MaSanPham · @sp.TenSanPham</span>
+                            <span class="admin-cell-sub">
+                                @(sp.Loai != null ? sp.Loai.TenLoai + " · " : "")Tồn hiện tại: <strong>@sp.SoLuongTon</strong> @sp.DonViTinh
+                            </span>
+                        </div>
+                        <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-pick-add @(dangChon ? "disabled" : null)>
+                            @(dangChon ? "Đã chọn" : "+ Chọn")
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    @using (Html.BeginForm("TaoPhieuNhap", "KhoHang", FormMethod.Post, new { @class = "admin-card", data_restock_form = "true" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Danh sách sản phẩm trong phiếu</h2>
+                <small>Đã chọn <strong data-restock-selected-count>@daChon.Count</strong> sản phẩm</small>
+            </div>
+        </div>
+        <div class="admin-card-body">
+            <p class="admin-alert is-error" data-restock-error role="alert" hidden></p>
+
+            <div class="admin-table-wrap" style="margin-bottom: 1rem;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Sản phẩm</th>
+                            <th scope="col" class="is-num">Tồn</th>
+                            <th scope="col" class="is-num">SL nhập</th>
+                            <th scope="col" class="admin-col-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody data-restock-tbody>
+                        @foreach (var sp in daChon)
+                        {
+                            <tr data-selected-id="@sp.MaSanPham">
+                                <td>
+                                    <input type="hidden" name="maSanPham" value="@sp.MaSanPham" />
+                                    <span class="admin-cell-primary">#@sp.MaSanPham · @sp.TenSanPham</span>
+                                    <span class="admin-cell-sub">ĐVT: @sp.DonViTinh</span>
+                                </td>
+                                <td class="is-num">@sp.SoLuongTon</td>
+                                <td class="is-num">
+                                    <input type="number" class="restock-qty-input" name="soLuong" value="20" min="1" max="100000" required aria-label="Số lượng nhập cho @sp.TenSanPham" />
+                                </td>
+                                <td class="admin-col-actions">
+                                    <button type="button" class="admin-icon-btn is-danger" data-pick-remove="@sp.MaSanPham" title="Bỏ sản phẩm">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-empty" data-restock-empty @if (daChon.Count > 0) { <text>hidden</text> } style="margin-bottom: 1rem; padding: 1.35rem 1rem;">
+                <i class="bi bi-cart-plus" aria-hidden="true"></i>
+                <p style="margin:0;">Chưa chọn sản phẩm nào. Bấm <strong>+ Chọn</strong> ở danh sách bên trái để thêm vào phiếu.</p>
+            </div>
+
+            <div class="field">
+                <label for="ghiChu">Lý do / Ghi chú nhập hàng <span style="color:var(--a-danger);">*</span></label>
+                <textarea id="ghiChu" name="ghiChu" rows="3" maxlength="500" required
+                          placeholder="Bắt buộc nhập lý do nhập kho (ví dụ: Hàng sắp hết mùa khai giảng, bổ sung cho đơn sỉ tuần tới…)…">@ghiChuCu</textarea>
+                <span class="admin-field-hint">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    Bắt buộc điền ghi chú rõ ràng để Quản trị viên xem xét và phê duyệt nhanh.
+                </span>
+            </div>
+        </div>
+        <div class="admin-form-footer">
+            <button type="submit" class="admin-btn admin-btn-primary">
+                <i class="bi bi-send-check-fill" aria-hidden="true"></i><span>Gửi yêu cầu nhập kho</span>
+            </button>
+            <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "KhoHang")">Hủy</a>
+        </div>
+    }
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/nhap-kho.js")?v=1" defer></script>
+}

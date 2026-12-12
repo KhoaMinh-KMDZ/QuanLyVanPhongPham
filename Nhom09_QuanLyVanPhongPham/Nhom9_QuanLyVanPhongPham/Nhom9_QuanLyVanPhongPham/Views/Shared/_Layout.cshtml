@@ -1,0 +1,261 @@
+@{
+    var taiKhoan = ViewBag.TaiKhoanHienTai as TaiKhoan;
+    var danhMuc = (IEnumerable<LoaiSanPham>)ViewBag.DanhMuc;
+    var thongBao = TempData["ThongBao"] as string;
+    var loi = TempData["Loi"] as string;
+    var laTrangChu = string.Equals(ViewContext.RouteData.Values["controller"] as string, "TrangChu", StringComparison.OrdinalIgnoreCase);
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title · Góc Văn Phòng</title>
+    <link rel="icon" href="@Url.Content("~/Content/Images/cua-hang/favicon.png")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/lib/bootstrap.min.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/lib/bootstrap-icons.min.css")" />
+    <link href="@Url.Content("~/Content/site.css")?v=5" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/cua-hang.css")?v=17" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/ho-tro.css")?v=4" rel="stylesheet" />
+    @RenderSection("styles", required: false)
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem("gvp_theme") || localStorage.getItem("gvp_admin_theme");
+                if (savedTheme === "dark") {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                    document.documentElement.setAttribute("data-admin-theme", "dark");
+                }
+            } catch (e) { }
+        })();
+    </script>
+</head>
+<body>
+    <a class="skip-link" href="#noi-dung">Đến nội dung chính</a>
+    @{
+        var ctrlHienTai = (ViewContext.RouteData.Values["controller"] as string) ?? "";
+        var laSanPham = string.Equals(ctrlHienTai, "SanPham", StringComparison.OrdinalIgnoreCase);
+        var laKhuyenMai = laSanPham && string.Equals(Request.QueryString["giamGia"], "true", StringComparison.OrdinalIgnoreCase);
+    }
+    <header class="masthead sticky-top">
+        <div class="masthead-top">
+            <div class="wrap topbar">
+                <a class="brand" href="@Url.Action("Index", "TrangChu")">
+                    <span class="brand-mark" aria-hidden="true">G</span>
+                    <span class="brand-copy">
+                        <span class="brand-name">Góc Văn Phòng</span>
+                        <small class="brand-tagline">Gọn gàng góc làm việc</small>
+                    </span>
+                </a>
+                <div class="market-search-wrap">
+                    @using (Html.BeginForm("Index", "SanPham", FormMethod.Get, new
+                    {
+                        @class = "market-search",
+                        data_suggest_url = Url.Content("~/api/san-pham"),
+                        data_detail_base = Url.Action("ChiTiet", "SanPham")
+                    }))
+                    {
+                        <input class="market-search-input" aria-label="Tìm sản phẩm" name="tuKhoa"
+                               placeholder="Tìm bút, sổ, giấy in, bấm kim…" autocomplete="off"
+                               aria-autocomplete="list" aria-controls="search-suggest-panel" aria-expanded="false" />
+                        <button class="market-search-btn" type="submit" aria-label="Tìm sản phẩm"><i class="bi bi-search" aria-hidden="true"></i></button>
+                    }
+                    <div class="search-suggest-panel" id="search-suggest-panel" role="listbox" hidden></div>
+                </div>
+                <nav class="topbar-actions" aria-label="Tài khoản và đơn hàng">
+                    @if (taiKhoan != null && taiKhoan.Quyen != QuyenTaiKhoan.KhachHang)
+                    {
+                        if (taiKhoan.Quyen == QuyenTaiKhoan.Admin)
+                        {
+                            @Html.ActionLink("Quản trị", "Index", "QuanTri")
+                        }
+                        @Html.ActionLink("Quản lý đơn", "Index", "QuanLyDonHang")
+                        @Html.ActionLink("Kho hàng", "Index", "KhoHang")
+                    }
+                    else
+                    {
+                        if (taiKhoan != null)
+                        {
+                            @Html.ActionLink("Đơn của tôi", "Index", "DonHang")
+                        }
+                        <a class="nav-fav-link" href="@Url.Action("Index", "YeuThich")"><i class="bi bi-heart" aria-hidden="true"></i> Yêu thích</a>
+                        @Html.Partial("~/Views/GioHang/_XemNhanh.cshtml", (GioHang)ViewBag.GioXemNhanh)
+                    }
+                    @if (taiKhoan == null)
+                    {
+                        <a class="topbar-login-btn" href="@Url.Action("DangNhap", "TaiKhoan")"><i class="bi bi-person" aria-hidden="true"></i> Đăng nhập</a>
+                    }
+                    else
+                    {
+                        if (taiKhoan.Quyen == QuyenTaiKhoan.KhachHang)
+                        {
+                            @Html.ActionLink("Hồ sơ", "HoSo", "TaiKhoan")
+                        }
+                        <span class="account-name">Chào @taiKhoan.HoTen</span>
+                        using (Html.BeginForm("DangXuat", "TaiKhoan", FormMethod.Post, new { @class = "topbar-logout-form" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button class="link-button" type="submit">Đăng xuất</button>
+                        }
+                    }
+                    @Html.Partial("~/Views/Shared/_NutChuyenGiaoDien.cshtml")
+                </nav>
+            </div>
+        </div>
+        <div class="masthead-nav-bar">
+            <nav class="shop-nav wrap" aria-label="Điều hướng cửa hàng">
+                @{
+                    var danhMucGoc = (danhMuc ?? Enumerable.Empty<LoaiSanPham>()).Where(x => x.MaLoaiCha == null).ToList();
+                    var cauHinhDm = ViewBag.CauHinhDanhMuc as IDictionary<int, Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucItem>;
+                    Func<LoaiSanPham, string> iconDanhMuc = loaiItem =>
+                        Nhom9_QuanLyVanPhongPham.Services.CauHinhDanhMucService.LayIcon(loaiItem.MaLoai, loaiItem.TenLoai, cauHinhDm);
+                }
+                <details class="menu category-menu" data-mega-menu>
+                    <summary><i class="bi bi-grid-fill" aria-hidden="true"></i> Danh mục <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                    <div class="mega-menu-panel" role="region" aria-label="Danh mục sản phẩm">
+                        <div class="mega-menu-parents" role="tablist" aria-label="Nhóm danh mục chính">
+                            <a class="mega-all-link" href="@Url.Action("Index", "SanPham")">
+                                <i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i>
+                                <span>Tất cả sản phẩm</span>
+                            </a>
+                            @for (var i = 0; i < danhMucGoc.Count; i++)
+                            {
+                                var loai = danhMucGoc[i];
+                                var dau = i == 0;
+                                <button type="button"
+                                        class="mega-parent-btn @(dau ? "is-active" : "")"
+                                        role="tab"
+                                        aria-selected="@(dau ? "true" : "false")"
+                                        data-mega-parent="@loai.MaLoai">
+                                    <i class="bi @iconDanhMuc(loai)" aria-hidden="true"></i>
+                                    <span class="mega-parent-text">@loai.TenLoai</span>
+                                    <i class="bi bi-chevron-right mega-parent-arrow" aria-hidden="true"></i>
+                                </button>
+                            }
+                        </div>
+                        <div class="mega-menu-children">
+                            @for (var i = 0; i < danhMucGoc.Count; i++)
+                            {
+                                var loai = danhMucGoc[i];
+                                var danhMucCon = danhMuc.Where(x => x.MaLoaiCha == loai.MaLoai).ToList();
+                                var dau = i == 0;
+                                <div class="mega-child-pane" data-mega-pane="@loai.MaLoai" role="tabpanel" @if (!dau) { <text>hidden</text> }>
+                                    <div class="mega-pane-head">
+                                        <div class="mega-pane-title">
+                                            <i class="bi @iconDanhMuc(loai)" aria-hidden="true"></i>
+                                            <strong>@loai.TenLoai</strong>
+                                        </div>
+                                        <a class="mega-pane-all" href="@Url.Action("Index", "SanPham", new { maLoai = loai.MaLoai })">
+                                            Xem tất cả <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
+                                    @if (danhMucCon.Count > 0)
+                                    {
+                                        <div class="mega-child-grid">
+                                            @foreach (var con in danhMucCon)
+                                            {
+                                                <a class="mega-child-link" href="@Url.Action("Index", "SanPham", new { maLoai = con.MaLoai })">
+                                                    <span>@con.TenLoai</span>
+                                                    <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                                                </a>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mega-child-empty">
+                                            <p>Khám phá toàn bộ sản phẩm thuộc nhóm <strong>@loai.TenLoai</strong>.</p>
+                                            <a class="button" href="@Url.Action("Index", "SanPham", new { maLoai = loai.MaLoai })">Xem sản phẩm →</a>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </details>
+                <a class="shop-nav-link @(laTrangChu ? "is-active" : "")" href="@Url.Action("Index", "TrangChu")">Trang chủ</a>
+                <a class="shop-nav-link @(laSanPham && !laKhuyenMai ? "is-active" : "")" href="@Url.Action("Index", "SanPham")">Sản phẩm</a>
+                <a class="shop-nav-link nav-sale @(laKhuyenMai ? "is-active" : "")" href="@Url.Action("Index", "SanPham", new { giamGia = true })"><i class="bi bi-tag-fill" aria-hidden="true"></i> Khuyến mãi</a>
+                <div class="shop-nav-right">
+                    <a href="@Url.Action("ChinhSachGiaoHang", "ThongTin")"><i class="bi bi-truck" aria-hidden="true"></i> Giao hàng</a>
+                    <a href="@Url.Action("LienHe", "ThongTin")"><i class="bi bi-telephone" aria-hidden="true"></i> Liên hệ</a>
+                </div>
+            </nav>
+        </div>
+        <div class="ajax-progress-bar" id="ajax-progress-bar" aria-hidden="true"></div>
+    </header>
+    <main class="@(laTrangChu ? "home-page" : "wrap page")" id="noi-dung">
+        @if (thongBao != null)
+        {
+            <p class="notice page-notice" role="status">@thongBao</p>
+        }
+        @if (loi != null)
+        {
+            <p class="notice page-notice error" role="alert">@loi</p>
+        }
+        @RenderBody()
+    </main>
+    <footer class="shop-footer">
+        @{
+            var diaChi = System.Web.Configuration.WebConfigurationManager.AppSettings["CuaHang:DiaChi"];
+            var hotline = System.Web.Configuration.WebConfigurationManager.AppSettings["CuaHang:Hotline"];
+            var email = System.Web.Configuration.WebConfigurationManager.AppSettings["CuaHang:Email"];
+            diaChi = string.IsNullOrWhiteSpace(diaChi) ? "Chưa cập nhật" : diaChi.Trim();
+            hotline = string.IsNullOrWhiteSpace(hotline) ? "Chưa cập nhật" : hotline.Trim();
+            email = string.IsNullOrWhiteSpace(email) ? "Chưa cập nhật" : email.Trim();
+        }
+        <div class="wrap footer">
+            <div>
+                <strong>Góc Văn Phòng</strong>
+                <p>Cửa hàng văn phòng phẩm &amp; đồ dùng học tập. Thanh toán khi nhận hàng (COD).</p>
+                <p><small>Giờ làm việc: Thứ 2 – Thứ 7 (08:00 – 17:30)</small></p>
+            </div>
+            <div>
+                <p class="fw-semibold mb-1">Thông tin &amp; Chính sách</p>
+                <ul class="list-unstyled mb-0">
+                    <li>@Html.ActionLink("Giới thiệu", "GioiThieu", "ThongTin")</li>
+                    <li>@Html.ActionLink("Danh sách sản phẩm", "Index", "SanPham")</li>
+                    <li>@Html.ActionLink("Chính sách giao hàng", "ChinhSachGiaoHang", "ThongTin")</li>
+                    <li>@Html.ActionLink("Chính sách đổi trả", "ChinhSachDoiTra", "ThongTin")</li>
+                    <li>@Html.ActionLink("Liên hệ", "LienHe", "ThongTin")</li>
+                </ul>
+            </div>
+            <div>
+                <p class="fw-semibold mb-2">Liên hệ</p>
+                <p class="footer-contact-line"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>@diaChi</span></p>
+                <p class="footer-contact-line"><i class="bi bi-telephone-fill" aria-hidden="true"></i><a href="tel:@hotline.Replace(" ", "")">@hotline</a></p>
+                <p class="footer-contact-line"><i class="bi bi-envelope-fill" aria-hidden="true"></i><a href="mailto:@email">@email</a></p>
+            </div>
+        </div>
+    </footer>
+    <div class="cart-toast" id="thong-bao-gio" hidden>
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span data-toast-message role="status" aria-live="polite"></span>
+        @Html.ActionLink("Xem giỏ", "Index", "GioHang")
+    </div>
+    <div class="cart-toast fav-toast" id="thong-bao-yeu-thich" hidden>
+        <i class="bi bi-heart-fill" aria-hidden="true"></i>
+        <span data-fav-toast-message role="status" aria-live="polite"></span>
+        <a data-fav-toast-link href="@Url.Action("Index", "YeuThich")">Xem yêu thích →</a>
+    </div>
+    @Html.Partial("~/Views/Shared/_KhungChatHoTro.cshtml")
+    <button type="button" class="back-to-top" aria-label="Lên đầu trang" data-back-to-top hidden>↑</button>
+    <dialog class="confirm-dialog" aria-labelledby="xac-nhan-title">
+        <form method="dialog">
+            <span class="confirm-icon" aria-hidden="true">!</span>
+            <h2 id="xac-nhan-title">Xác nhận thao tác</h2>
+            <p data-confirm-message></p>
+            <div class="cart-actions">
+                <button type="submit" value="cancel" class="button secondary" autofocus>Quay lại</button>
+                <button type="submit" value="confirm" class="button destructive">Xác nhận</button>
+            </div>
+        </form>
+    </dialog>
+    <script src="@Url.Content("~/Scripts/giao-dien-sang-toi.js")?v=1" defer></script>
+    <script src="@Url.Content("~/Scripts/gio-hang.js")?v=3" defer></script>
+    <script src="@Url.Content("~/Scripts/cua-hang.js")?v=10" defer></script>
+    <script src="@Url.Content("~/Scripts/hieu-ung.js")?v=11" defer></script>
+    <script src="@Url.Content("~/Scripts/ho-tro-chat.js")?v=3" defer></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,115 @@
+@model TrangChuMuaSam
+@{
+    ViewBag.Title = "Trang chủ";
+    var danhMuc = (IEnumerable<LoaiSanPham>)ViewBag.DanhMuc;
+    var banner = new[] { "ban-lam-viec", "so-tay", "dung-cu" };
+    var ticker = new[] { "Viết ý tưởng mới", "Sắp xếp bàn làm việc", "Bút · Giấy · Sổ tay", "Mỗi ngày một trang mới" };
+}
+<section class="shop-hero" data-hero>
+    <div class="wrap hero-inner">
+        <div class="hero-copy">
+            <p class="shop-kicker">Bộ sưu tập học tập 2026</p>
+            <h1><span class="hero-line">Góc làm việc nhỏ</span><em class="hero-line">Cảm hứng thật to</em></h1>
+            <p>Từ chiếc bút viết êm đến cuốn sổ vừa ý — chọn nhanh mọi món cần thiết cho ngày làm việc hiệu quả.</p>
+            <a class="button hero-cta" href="@Url.Action("Index", "SanPham")">Khám phá sản phẩm <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-visual" data-carousel role="group" aria-label="Ảnh góc học tập và làm việc">
+            <div class="hero-rings" aria-hidden="true"></div>
+            <div class="hero-photos" aria-hidden="true">
+                @for (var i = 0; i < banner.Length; i++)
+                {
+                    <img class="@(i == 0 ? "current" : "")" data-slide src="@Url.Content("~/Content/Images/cua-hang/" + banner[i] + ".jpg")" alt="" width="950" height="633" />
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="desk-ticker">
+    <div class="desk-ticker-window">
+        <div class="desk-ticker-track">
+            @for (var copy = 0; copy < 2; copy++)
+            {
+                <div class="desk-ticker-group" aria-hidden="@(copy == 0 ? "false" : "true")">
+                    @foreach (var text in ticker)
+                    {
+                        <span><i aria-hidden="true">✦</i>@text</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<section class="wrap shop-section">
+    <div class="shop-section-heading" data-reveal>
+        <h2>Bạn đang tìm gì?</h2>
+        <a href="@Url.Action("Index", "SanPham")">Xem danh mục <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="category-cards">
+        @foreach (var loai in danhMuc.Where(x => x.MaLoaiCha == null))
+        {
+            <a class="category-card" data-reveal href="@Url.Action("Index", "SanPham", new { maLoai = loai.MaLoai })">
+                @Html.Partial("_AnhDanhMuc", loai.MaLoai)
+                <span>@loai.TenLoai</span><b aria-hidden="true">↗</b>
+            </a>
+        }
+    </div>
+</section>
+
+@if (Model.KhuyenMai.Count > 0)
+{
+    <section class="shop-offers">
+        <div class="wrap shop-section">
+            <div class="shop-section-heading" data-reveal>
+                <div>
+                    <h2>Đang khuyến mãi</h2>
+                    @if (Model.MocKhuyenMai.HasValue)
+                    {
+                        <p class="offer-clock">Ưu đãi gần nhất kết thúc <strong data-countdown="@Model.MocKhuyenMai.Value.ToUniversalTime().ToString("o")">@Model.MocKhuyenMai.Value.ToString("dd/MM HH:mm")</strong></p>
+                    }
+                </div>
+                <a href="@Url.Action("Index", "SanPham", new { giamGia = true })">Xem ưu đãi <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="product-grid">@foreach (var sp in Model.KhuyenMai) { @Html.Partial("_TheSanPham", sp) }</div>
+        </div>
+    </section>
+}
+@if (Model.BanChay.Count > 0)
+{
+    <section class="shop-offers">
+        <div class="wrap shop-section" data-suggest-carousel>
+            <div class="shop-section-heading" data-reveal>
+                <div>
+                    <h2>Bán chạy</h2>
+                    <p class="home-carousel-sub">Top @Model.BanChay.Count sản phẩm được khách hàng tin chọn nhiều nhất</p>
+                </div>
+                <a href="@Url.Action("Index", "SanPham", new { sapXep = "ban-chay" })">Xem tất cả <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="suggest-carousel-wrap">
+                <button type="button" class="suggest-arrow suggest-arrow-prev" data-carousel-prev aria-label="Sản phẩm bán chạy trước" hidden>
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+                <div class="suggest-carousel-track" data-carousel-track>
+                    @foreach (var sp in Model.BanChay)
+                    {
+                        <div class="suggest-carousel-slide">
+                            @Html.Partial("_TheSanPham", sp)
+                        </div>
+                    }
+                </div>
+                <button type="button" class="suggest-arrow suggest-arrow-next" data-carousel-next aria-label="Sản phẩm bán chạy tiếp theo">
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+}
+
+@Html.Partial("_DaXemGanDay", (IReadOnlyList<MatHang>)ViewBag.DaXemGanDay)
+
+<section class="wrap market-services" aria-label="Dịch vụ mua hàng">
+    <div data-reveal><i class="bi bi-truck" aria-hidden="true"></i><p><strong>Giao hàng</strong><small>Theo địa chỉ nhận của bạn</small></p></div>
+    <div data-reveal><i class="bi bi-cash-coin" aria-hidden="true"></i><p><strong>Thanh toán khi nhận</strong><small>Thanh toán sau khi giao hàng</small></p></div>
+    <div data-reveal><i class="bi bi-headset" aria-hidden="true"></i><p><strong>Hỗ trợ đổi trả</strong><small>Liên hệ người bán</small></p></div>
+</section>

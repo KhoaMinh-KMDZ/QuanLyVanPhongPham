@@ -1,0 +1,144 @@
+@model HoSoQuanTriTrang
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewBag.Title = "Hồ sơ cá nhân";
+    var chuVietTat = Model.LaAdmin ? "AD" : "NV";
+    var coLoiChung = ViewData.ModelState.ContainsKey("") && ViewData.ModelState[""].Errors.Count > 0;
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>
+            <span>Hồ sơ cá nhân</span>
+            <span class="admin-badge @(Model.LaAdmin ? "is-accent" : "is-info")">@Model.TenVaiTro</span>
+        </h1>
+        <p class="admin-page-sub">Xem và cập nhật họ tên, số điện thoại cũng như mật khẩu đăng nhập cho tài khoản của bạn.</p>
+    </div>
+</div>
+
+<section class="admin-card admin-profile-banner" aria-label="Tóm tắt tài khoản">
+    <div class="admin-profile-banner-inner">
+        <span class="admin-profile-avatar" aria-hidden="true">@chuVietTat</span>
+        <div class="admin-profile-identity">
+            <strong>@Model.ThongTin.HoTen</strong>
+            <span>&#64;@Model.TenDangNhap · @Model.Email</span>
+        </div>
+        <div class="admin-profile-joined">
+            <small>Ngày tham gia</small>
+            <strong>@Model.NgayTao.ToString("dd/MM/yyyy")</strong>
+        </div>
+    </div>
+</section>
+
+@if (coLoiChung)
+{
+    <div class="admin-alert is-error" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div>@Html.ValidationSummary(true)</div>
+    </div>
+}
+
+<div class="admin-profile-grid">
+    @using (Html.BeginForm("CapNhat", "HoSoQuanTri", FormMethod.Post, new { @class = "admin-form-card" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-person-vcard" aria-hidden="true"></i>Thông tin cá nhân</h2>
+                <small>Cập nhật họ tên hiển thị và số điện thoại liên hệ nội bộ.</small>
+            </div>
+        </div>
+        <div class="admin-form-body">
+            <div class="admin-form-grid">
+                <div class="field">
+                    <label>Tên đăng nhập</label>
+                    <input type="text" value="@Model.TenDangNhap" readonly disabled />
+                </div>
+                <div class="field">
+                    <label>Vai trò</label>
+                    <input type="text" value="@Model.TenVaiTro" readonly disabled />
+                </div>
+                <div class="field is-full">
+                    <label>Email</label>
+                    <input type="email" value="@Model.Email" readonly disabled />
+                </div>
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.ThongTin.HoTen)
+                    @Html.TextBoxFor(m => m.ThongTin.HoTen, new { required = "required", maxlength = "100", placeholder = "Nhập họ và tên..." })
+                    @Html.ValidationMessageFor(m => m.ThongTin.HoTen)
+                </div>
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.ThongTin.SoDienThoai)
+                    @Html.TextBoxFor(m => m.ThongTin.SoDienThoai, new { maxlength = "15", placeholder = "Ví dụ: 0901234567" })
+                    @Html.ValidationMessageFor(m => m.ThongTin.SoDienThoai)
+                </div>
+            </div>
+        </div>
+        <div class="admin-form-footer">
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i><span>Lưu thông tin</span>
+            </button>
+        </div>
+    }
+
+    @using (Html.BeginForm("DoiMatKhau", "HoSoQuanTri", FormMethod.Post, new { @class = "admin-form-card" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="admin-card-head">
+            <div>
+                <h2><i class="bi bi-shield-lock" aria-hidden="true"></i>Đổi mật khẩu</h2>
+                <small>Mật khẩu mới cần tối thiểu 8 ký tự. Các phiên đăng nhập cũ trên thiết bị khác sẽ tự động đăng xuất.</small>
+            </div>
+        </div>
+        <div class="admin-form-body">
+            <div class="admin-form-grid">
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.MatKhau.MatKhauCu, "Mật khẩu hiện tại")
+                    <div class="admin-pw-wrap">
+                        @Html.PasswordFor(m => m.MatKhau.MatKhauCu, new { id = "MatKhau_MatKhauCu", autocomplete = "current-password", maxlength = "128", required = "required", placeholder = "Nhập mật khẩu đang dùng" })
+                        <button type="button" class="admin-pw-toggle" data-password-toggle="MatKhau_MatKhauCu" aria-label="Hiện mật khẩu hiện tại" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    @Html.ValidationMessageFor(m => m.MatKhau.MatKhauCu)
+                </div>
+
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.MatKhau.MatKhauMoi, "Mật khẩu mới")
+                    <div class="admin-pw-wrap">
+                        @Html.PasswordFor(m => m.MatKhau.MatKhauMoi, new { id = "MatKhau_MatKhauMoi", autocomplete = "new-password", minlength = "8", maxlength = "128", required = "required", placeholder = "Tối thiểu 8 ký tự", data_pw_source = "true" })
+                        <button type="button" class="admin-pw-toggle" data-password-toggle="MatKhau_MatKhauMoi" aria-label="Hiện mật khẩu mới" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <ul class="admin-pw-rules" aria-label="Quy tắc mật khẩu">
+                        <li data-pw-rule="min8"><i class="bi bi-circle" aria-hidden="true"></i><span>Tối thiểu 8 ký tự</span></li>
+                        <li data-pw-rule="max128"><i class="bi bi-circle" aria-hidden="true"></i><span>Không quá 128 ký tự</span></li>
+                    </ul>
+                    @Html.ValidationMessageFor(m => m.MatKhau.MatKhauMoi)
+                </div>
+
+                <div class="field is-full">
+                    @Html.LabelFor(m => m.MatKhau.NhapLai, "Xác nhận mật khẩu mới")
+                    <div class="admin-pw-wrap">
+                        @Html.PasswordFor(m => m.MatKhau.NhapLai, new { id = "MatKhau_NhapLai", autocomplete = "new-password", maxlength = "128", required = "required", placeholder = "Nhập lại mật khẩu mới", data_pw_confirm = "true" })
+                        <button type="button" class="admin-pw-toggle" data-password-toggle="MatKhau_NhapLai" aria-label="Hiện mật khẩu xác nhận" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="admin-pw-match" data-pw-match-status aria-live="polite"></p>
+                    @Html.ValidationMessageFor(m => m.MatKhau.NhapLai)
+                </div>
+            </div>
+        </div>
+        <div class="admin-form-footer">
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-key" aria-hidden="true"></i><span>Cập nhật mật khẩu</span>
+            </button>
+        </div>
+    }
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/tai-khoan.js")?v=1" defer></script>
+}

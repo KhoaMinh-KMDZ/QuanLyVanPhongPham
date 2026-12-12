@@ -1,0 +1,65 @@
+@model IReadOnlyList<MatHang>
+@{
+    ViewBag.Title = "Sản phẩm yêu thích";
+    var ngungBan = (IReadOnlyList<SanPham>)ViewBag.YeuThichNgungBan ?? new SanPham[0];
+    var tongYeuThich = Model.Count + ngungBan.Count;
+}
+
+<p class="crumbs">@Html.ActionLink("Trang chủ", "Index", "TrangChu") / Sản phẩm yêu thích</p>
+
+<header class="wishlist-head">
+    <div>
+        <h1>Sản phẩm yêu thích</h1>
+        <p class="wishlist-sub">Lưu lại những món văn phòng phẩm bạn quan tâm để dễ dàng chọn mua sau.</p>
+    </div>
+    <span class="wishlist-count-pill"><strong>@tongYeuThich</strong> sản phẩm</span>
+</header>
+
+<div class="cart-empty wishlist-empty" data-yeu-thich-empty hidden="@(tongYeuThich != 0)">
+    <i class="bi bi-heart" aria-hidden="true"></i>
+    <h2>Chưa có sản phẩm yêu thích nào</h2>
+    <p>Hãy bấm biểu tượng trái tim trên sản phẩm bạn thích để lưu vào danh sách này.</p>
+    @Html.ActionLink("Khám phá sản phẩm", "Index", "SanPham", null, new { @class = "button detail-cta-primary" })
+</div>
+
+@if (tongYeuThich > 0)
+{
+    <div class="product-grid wishlist-grid">
+        @foreach (var sp in Model)
+        {
+            @Html.Partial("_TheSanPham", sp)
+        }
+        @foreach (var sp in ngungBan)
+        {
+            <article class="product-card pcard wishlist-discontinued">
+                <div class="pcard-media">
+                    <div class="pcard-img-link">
+                        @Html.Partial("_AnhDanhMuc", sp.MaLoai)
+                    </div>
+                    <div class="pcard-fav">
+                        @Html.Partial("_NutYeuThich", sp.MaSanPham)
+                    </div>
+                    <span class="pcard-soldout-pill">Đã ngừng bán</span>
+                </div>
+                <div class="product-info pcard-body">
+                    @if (!string.IsNullOrWhiteSpace(sp.ThuongHieu))
+                    {
+                        <div class="pcard-meta-top">
+                            <span class="pcard-brand">@sp.ThuongHieu</span>
+                        </div>
+                    }
+                    <h3 class="pcard-title"><span>@sp.TenSanPham</span></h3>
+                    <div class="pcard-submeta">
+                        <span class="pcard-unit-tag">Sản phẩm hiện đã ngừng kinh doanh.</span>
+                    </div>
+                    <div class="pcard-price">
+                        <span class="pcard-price-out">Ngừng bán</span>
+                    </div>
+                    <div class="product-actions pcard-actions">
+                        <button class="pcard-btn-disabled" type="button" disabled>Không khả dụng</button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

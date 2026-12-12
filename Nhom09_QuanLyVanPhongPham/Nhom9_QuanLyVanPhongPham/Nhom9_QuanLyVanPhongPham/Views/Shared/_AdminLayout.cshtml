@@ -1,0 +1,248 @@
+@{
+    var taiKhoan = ViewBag.TaiKhoanHienTai as TaiKhoan;
+    var thongBao = TempData["ThongBao"] as string;
+    var loi = TempData["Loi"] as string;
+    var laAdmin = taiKhoan != null && taiKhoan.Quyen == QuyenTaiKhoan.Admin;
+    var laNhanVien = taiKhoan != null && taiKhoan.Quyen == QuyenTaiKhoan.NhanVien;
+    var laNhanVienHoacAdmin = laAdmin || laNhanVien;
+    var soHoTroCho = laNhanVien ? new Nhom9_QuanLyVanPhongPham.Services.HoTroChatService().DemCanHoTro() : 0;
+    var soPhieuNhapCho = laAdmin ? new Nhom9_QuanLyVanPhongPham.Services.YeuCauNhapKhoService().DemChoDuyet() : 0;
+    var controllerHienTai = (ViewContext.RouteData.Values["controller"] as string) ?? "";
+    var tenVaiTro = laAdmin ? "Quản trị viên" : (taiKhoan != null && taiKhoan.Quyen == QuyenTaiKhoan.NhanVien ? "Nhân viên" : "");
+    var trangMacDinh = laAdmin ? Url.Action("Index", "QuanTri") : Url.Action("Index", "QuanLyDonHang");
+    var chuVietTat = laAdmin ? "AD" : "NV";
+    Func<string, bool> dangChon = tenController =>
+        string.Equals(controllerHienTai, tenController, StringComparison.OrdinalIgnoreCase);
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title · Quản trị · Góc Văn Phòng</title>
+    <link rel="icon" href="@Url.Content("~/Content/Images/cua-hang/favicon.png")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/lib/bootstrap.min.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/lib/bootstrap-icons.min.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/site.css")?v=5" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/admin.css")?v=13" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/chat-noi-bo.css")?v=2" />
+    @RenderSection("styles", required: false)
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem("gvp_theme") || localStorage.getItem("gvp_admin_theme");
+                if (savedTheme === "dark") {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                    document.documentElement.setAttribute("data-admin-theme", "dark");
+                }
+            } catch (e) { }
+        })();
+    </script>
+</head>
+<body class="admin-body">
+    <a class="skip-link" href="#noi-dung">Đến nội dung chính</a>
+    <div class="admin-shell">
+        <aside class="admin-sidebar" id="admin-sidebar" aria-label="Điều hướng quản trị">
+            <div class="admin-sidebar-head">
+                <a class="admin-brand" href="@trangMacDinh">
+                    <span class="admin-brand-mark" aria-hidden="true">G</span>
+                    <span class="admin-brand-text">
+                        <strong>Góc Văn Phòng</strong>
+                        <small>TRANG QUẢN LÝ</small>
+                    </span>
+                </a>
+                <button type="button" class="admin-close-btn" data-admin-close aria-label="Đóng menu">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <nav class="admin-nav" aria-label="Danh mục quản trị">
+                @if (laNhanVienHoacAdmin)
+                {
+                    <div class="admin-nav-group">
+                        <p class="admin-nav-label">Bán hàng</p>
+                        @if (laAdmin)
+                        {
+                            <a class="admin-nav-link @(dangChon("QuanTri") ? "is-active" : "")"
+                               href="@Url.Action("Index", "QuanTri")"
+                               aria-current="@(dangChon("QuanTri") ? "page" : null)">
+                                <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Tổng quan</span>
+                            </a>
+                        }
+                        <a class="admin-nav-link @(dangChon("QuanLyDonHang") ? "is-active" : "")"
+                           href="@Url.Action("Index", "QuanLyDonHang")"
+                           aria-current="@(dangChon("QuanLyDonHang") ? "page" : null)">
+                            <i class="bi bi-receipt" aria-hidden="true"></i><span>Đơn hàng</span>
+                        </a>
+                        <a class="admin-nav-link @(dangChon("KhoHang") ? "is-active" : "")"
+                           href="@Url.Action("Index", "KhoHang")"
+                           aria-current="@(dangChon("KhoHang") ? "page" : null)">
+                            <i class="bi bi-boxes" aria-hidden="true"></i><span>Kho hàng</span>
+                            @if (laAdmin && soPhieuNhapCho > 0)
+                            {
+                                <span class="admin-nav-badge" title="@soPhieuNhapCho phiếu nhập kho chờ duyệt">@soPhieuNhapCho</span>
+                            }
+                        </a>
+                        @if (laNhanVien)
+                        {
+                            <a class="admin-nav-link @(dangChon("QuanLyHoTro") ? "is-active" : "")"
+                               href="@Url.Action("Index", "QuanLyHoTro")"
+                               aria-current="@(dangChon("QuanLyHoTro") ? "page" : null)">
+                                <i class="bi bi-chat-dots" aria-hidden="true"></i>
+                                <span>Hỗ trợ khách hàng</span>
+                                @if (soHoTroCho > 0)
+                                {
+                                    <span class="admin-nav-badge">@soHoTroCho</span>
+                                }
+                            </a>
+                        }
+                    </div>
+
+                    <div class="admin-nav-group">
+                        <p class="admin-nav-label">Danh mục</p>
+                        <a class="admin-nav-link @(dangChon("QuanLySanPham") ? "is-active" : "")"
+                           href="@Url.Action("Index", "QuanLySanPham")"
+                           aria-current="@(dangChon("QuanLySanPham") ? "page" : null)">
+                            <i class="bi bi-box-seam" aria-hidden="true"></i><span>@(laAdmin ? "Sản phẩm" : "Sản phẩm (xem)")</span>
+                        </a>
+                        @if (laAdmin)
+                        {
+                            <a class="admin-nav-link @(dangChon("QuanLyLoai") ? "is-active" : "")"
+                               href="@Url.Action("Index", "QuanLyLoai")"
+                               aria-current="@(dangChon("QuanLyLoai") ? "page" : null)">
+                                <i class="bi bi-tags" aria-hidden="true"></i><span>Danh mục</span>
+                            </a>
+                            <a class="admin-nav-link @(dangChon("QuanLyKhuyenMai") ? "is-active" : "")"
+                               href="@Url.Action("Index", "QuanLyKhuyenMai")"
+                               aria-current="@(dangChon("QuanLyKhuyenMai") ? "page" : null)">
+                                <i class="bi bi-percent" aria-hidden="true"></i><span>Khuyến mãi</span>
+                            </a>
+                            <a class="admin-nav-link @(dangChon("QuanLyMaGiamGia") ? "is-active" : "")"
+                               href="@Url.Action("Index", "QuanLyMaGiamGia")"
+                               aria-current="@(dangChon("QuanLyMaGiamGia") ? "page" : null)">
+                                <i class="bi bi-ticket-perforated" aria-hidden="true"></i><span>Mã giảm giá</span>
+                            </a>
+                        }
+                    </div>
+                }
+
+                @if (laAdmin)
+                {
+                    <div class="admin-nav-group">
+                        <p class="admin-nav-label">Hệ thống</p>
+                        <a class="admin-nav-link @(dangChon("DoanhThu") ? "is-active" : "")"
+                           href="@Url.Action("Index", "DoanhThu")"
+                           aria-current="@(dangChon("DoanhThu") ? "page" : null)">
+                            <i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Doanh thu</span>
+                        </a>
+                        <a class="admin-nav-link @(dangChon("QuanLyTaiKhoan") ? "is-active" : "")"
+                           href="@Url.Action("Index", "QuanLyTaiKhoan")"
+                           aria-current="@(dangChon("QuanLyTaiKhoan") ? "page" : null)">
+                            <i class="bi bi-people" aria-hidden="true"></i><span>Tài khoản</span>
+                        </a>
+                    </div>
+                }
+            </nav>
+
+            <div class="admin-sidebar-foot">
+                <a class="admin-nav-link" href="@Url.Action("Index", "TrangChu")">
+                    <i class="bi bi-house-door" aria-hidden="true"></i><span>Xem cửa hàng</span>
+                </a>
+                @if (taiKhoan != null)
+                {
+                    <div class="admin-sidebar-user">
+                        <span class="admin-avatar" aria-hidden="true">@chuVietTat</span>
+                        <div class="admin-sidebar-user-meta">
+                            <strong>@taiKhoan.HoTen</strong>
+                            <small>@tenVaiTro</small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </aside>
+
+        <div class="admin-backdrop" data-admin-close hidden></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <button type="button" class="admin-menu-btn" data-admin-toggle
+                            aria-controls="admin-sidebar" aria-expanded="false" aria-label="Mở menu quản trị">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
+                    <div>
+                        <span class="admin-topbar-title">@ViewBag.Title</span>
+                        <span class="admin-topbar-sub">Quản lý hoạt động cửa hàng Góc Văn Phòng</span>
+                    </div>
+                </div>
+                <div class="admin-topbar-right">
+                    @Html.Partial("~/Views/Shared/_NutChuyenGiaoDien.cshtml")
+                    @if (taiKhoan != null)
+                    {
+                        <a class="admin-topbar-link @(dangChon("HoSoQuanTri") ? "is-active" : "")" href="@Url.Action("Index", "HoSoQuanTri")">
+                            <i class="bi bi-person-circle" aria-hidden="true"></i><span>Hồ sơ</span>
+                        </a>
+                        using (Html.BeginForm("DangXuat", "TaiKhoan", FormMethod.Post, new { @class = "admin-topbar-logout" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button class="admin-topbar-logout-btn" type="submit">
+                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Đăng xuất</span>
+                            </button>
+                        }
+                        <a class="admin-avatar" href="@Url.Action("Index", "HoSoQuanTri")" title="Hồ sơ: @taiKhoan.HoTen (@tenVaiTro)" aria-label="Mở hồ sơ cá nhân">@chuVietTat</a>
+                    }
+                </div>
+            </header>
+
+            <main class="admin-content" id="noi-dung">
+                @if (thongBao != null)
+                {
+                    <div class="admin-alert is-success" role="status" data-admin-toast>
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <span>@thongBao</span>
+                        <button type="button" class="admin-alert-close" data-dismiss-toast aria-label="Đóng thông báo">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                }
+                @if (loi != null)
+                {
+                    <div class="admin-alert is-error" role="alert" data-admin-toast>
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                        <span>@loi</span>
+                        <button type="button" class="admin-alert-close" data-dismiss-toast aria-label="Đóng thông báo lỗi">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <dialog class="confirm-dialog" aria-labelledby="xac-nhan-title">
+        <form method="dialog">
+            <h2 id="xac-nhan-title">Xác nhận thao tác</h2>
+            <p data-confirm-message></p>
+            <div class="admin-dialog-actions">
+                <button type="submit" value="cancel" class="admin-btn admin-btn-secondary" autofocus>Quay lại</button>
+                <button type="submit" value="confirm" class="admin-btn admin-btn-danger" data-confirm-ok>Xác nhận</button>
+            </div>
+        </form>
+    </dialog>
+
+    @if (laNhanVienHoacAdmin)
+    {
+        @Html.Partial("~/Views/Shared/_KhungChatNoiBo.cshtml")
+    }
+
+    <script src="@Url.Content("~/Scripts/giao-dien-sang-toi.js")?v=1" defer></script>
+    <script src="@Url.Content("~/Scripts/cua-hang.js")" defer></script>
+    <script src="@Url.Content("~/Scripts/admin.js")?v=8" defer></script>
+    @if (laNhanVienHoacAdmin)
+    {
+        <script src="@Url.Content("~/Scripts/chat-noi-bo.js")?v=1" defer></script>
+    }
+    @RenderSection("scripts", required: false)
+</body>
+</html>

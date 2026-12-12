@@ -1,0 +1,50 @@
+﻿@model DonHang
+@{
+    var anhTheoMa = ViewBag.AnhDonHang as IReadOnlyDictionary<int, string>;
+    var hienAnh = anhTheoMa != null;
+    var soCotTong = hienAnh ? 5 : 3;
+    var stt = 0;
+}
+<div class="table-wrap">
+    <table>
+        <thead><tr>
+            @if (hienAnh)
+            {
+                <th scope="col" class="line-number">STT</th>
+                <th scope="col" class="line-image">Ảnh</th>
+            }
+            <th scope="col">Sản phẩm</th><th scope="col">Đơn giá khi đặt</th><th scope="col">Số lượng</th><th scope="col">Thành tiền</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var dong in Model.ChiTiet.OrderBy(row => row.MaSanPham))
+        {
+            <tr>
+                @if (hienAnh)
+                {
+                    <td class="line-number">@(++stt)</td>
+                    <td class="line-image">@Html.Partial("_AnhSanPhamNho", new AnhSanPhamNho(anhTheoMa[dong.MaSanPham], dong.SanPham == null ? (int?)null : dong.SanPham.MaLoai))</td>
+                }
+                <td>
+                    @(dong.TenSanPhamLucDat ?? (dong.SanPham == null ? "Sản phẩm #" + dong.MaSanPham : dong.SanPham.TenSanPham))
+                    @if (dong.TenTuyChonLucDat != null)
+                    {
+                        <small>@dong.TenTuyChonLucDat</small>
+                    }
+                </td>
+                <td>@dong.DonGia.ToString("#,0.##") đ</td>
+                <td>@dong.SoLuong @(dong.SanPham == null ? null : dong.SanPham.DonViTinh)</td>
+                <td>@((dong.SoLuong * dong.DonGia).ToString("#,0.##")) đ</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr><th scope="row" colspan="@soCotTong">Tiền hàng</th><td>@((Model.TongTien - Model.PhiVanChuyen + Model.TienGiamTheoMa).ToString("#,0.##")) đ</td></tr>
+            @if (Model.TienGiamTheoMa > 0)
+            {
+                <tr><th scope="row" colspan="@soCotTong">Giảm theo mã @Model.MaGiamGiaLucDat</th><td>−@Model.TienGiamTheoMa.ToString("#,0.##") đ</td></tr>
+            }
+            <tr><th scope="row" colspan="@soCotTong">Phí vận chuyển</th><td>@Model.PhiVanChuyen.ToString("#,0.##") đ</td></tr>
+            <tr><th scope="row" colspan="@soCotTong">Tổng thanh toán</th><td><strong>@Model.TongTien.ToString("#,0.##") đ</strong></td></tr>
+        </tfoot>
+    </table>
+</div>

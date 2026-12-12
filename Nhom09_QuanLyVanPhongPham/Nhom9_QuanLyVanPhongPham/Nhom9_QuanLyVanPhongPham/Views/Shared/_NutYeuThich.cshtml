@@ -1,0 +1,40 @@
+@model int
+@{
+    var tk = ViewBag.TaiKhoanHienTai as TaiKhoan;
+    var cacMa = ViewBag.MaYeuThich as ISet<int>;
+    var daChon = cacMa != null && cacMa.Contains(Model);
+    var danhSachYeuThich = string.Equals((string)ViewContext.RouteData.Values["controller"], "YeuThich", StringComparison.OrdinalIgnoreCase);
+}
+@if (tk == null)
+{
+    <a class="fav-icon-btn" title="Đăng nhập để yêu thích" aria-label="Đăng nhập để thêm vào yêu thích"
+       href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Request.RawUrl })">
+        <i class="bi bi-heart" aria-hidden="true"></i>
+    </a>
+}
+else if (tk.Quyen == QuyenTaiKhoan.KhachHang)
+{
+    using (Html.BeginForm("CapNhat", "YeuThich", new { id = Model }, FormMethod.Post, new { @class = "fav-form", data_yeu_thich = "", data_danh_sach = danhSachYeuThich ? "true" : "false" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@Request.RawUrl" />
+        <input type="hidden" name="yeuThich" value="@(daChon ? "false" : "true")" />
+        if (danhSachYeuThich)
+        {
+            <button class="fav-remove-btn" type="submit" aria-label="Xóa khỏi yêu thích" aria-pressed="true" title="Xóa khỏi yêu thích">
+                <i class="bi bi-heart-fill" aria-hidden="true"></i>
+                <span>Bỏ thích</span>
+            </button>
+        }
+        else
+        {
+            <button class="fav-icon-btn @(daChon ? "is-active" : "")" type="submit"
+                    aria-label="@(daChon ? "Bỏ yêu thích" : "Thêm vào yêu thích")"
+                    aria-pressed="@(daChon ? "true" : "false")"
+                    title="@(daChon ? "Bỏ yêu thích" : "Thêm vào yêu thích")">
+                <i class="bi @(daChon ? "bi-heart-fill" : "bi-heart")" aria-hidden="true"></i>
+            </button>
+        }
+        <span class="fav-error-msg" data-loi-yeu-thich role="status"></span>
+    }
+}

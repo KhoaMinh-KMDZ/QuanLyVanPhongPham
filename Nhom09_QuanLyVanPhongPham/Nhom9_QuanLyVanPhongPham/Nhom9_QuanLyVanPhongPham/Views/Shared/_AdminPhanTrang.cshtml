@@ -1,0 +1,73 @@
+@model PhanTrangQuanTri
+@if (Model != null && Model.TongMuc > 0)
+{
+    var batDau = (Model.TrangHienTai - 1) * Model.KichThuocTrang + 1;
+    var ketThuc = Math.Min(Model.TongMuc, Model.TrangHienTai * Model.KichThuocTrang);
+    var trangDau = Math.Max(1, Model.TrangHienTai - 2);
+    var trangCuoi = Math.Min(Model.TongTrang, Model.TrangHienTai + 2);
+    <div class="admin-pagination-bar">
+        <p class="admin-pagination-meta">
+            Hiển thị <strong>@batDau–@ketThuc</strong> trên tổng <strong>@Model.TongMuc</strong> @Model.DonVi
+        </p>
+        @if (Model.TongTrang > 1)
+        {
+            <nav class="admin-paging" aria-label="Phân trang @Model.DonVi">
+                @if (Model.TrangHienTai > 1)
+                {
+                    <a class="admin-page-link" href="@Model.TaoLienKet(Model.TrangHienTai - 1)" aria-label="Trang trước">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i><span>Trước</span>
+                    </a>
+                }
+                else
+                {
+                    <span class="admin-page-link is-disabled" aria-disabled="true">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i><span>Trước</span>
+                    </span>
+                }
+
+                @if (trangDau > 1)
+                {
+                    <a class="admin-page-link" href="@Model.TaoLienKet(1)">1</a>
+                    if (trangDau > 2)
+                    {
+                        <span class="admin-page-ellipsis" aria-hidden="true">…</span>
+                    }
+                }
+
+                @for (var i = trangDau; i <= trangCuoi; i++)
+                {
+                    if (i == Model.TrangHienTai)
+                    {
+                        <span class="admin-page-link is-current" aria-current="page">@i</span>
+                    }
+                    else
+                    {
+                        <a class="admin-page-link" href="@Model.TaoLienKet(i)">@i</a>
+                    }
+                }
+
+                @if (trangCuoi < Model.TongTrang)
+                {
+                    if (trangCuoi < Model.TongTrang - 1)
+                    {
+                        <span class="admin-page-ellipsis" aria-hidden="true">…</span>
+                    }
+                    <a class="admin-page-link" href="@Model.TaoLienKet(Model.TongTrang)">@Model.TongTrang</a>
+                }
+
+                @if (Model.TrangHienTai < Model.TongTrang)
+                {
+                    <a class="admin-page-link" href="@Model.TaoLienKet(Model.TrangHienTai + 1)" aria-label="Trang sau">
+                        <span>Sau</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="admin-page-link is-disabled" aria-disabled="true">
+                        <span>Sau</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </span>
+                }
+            </nav>
+        }
+    </div>
+}

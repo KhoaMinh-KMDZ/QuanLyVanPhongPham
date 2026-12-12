@@ -1,0 +1,617 @@
+@using Nhom9_QuanLyVanPhongPham.Services
+@model ChiTietSanPham
+@{
+    ViewBag.Title = Model.SanPham.TenSanPham;
+    var tuyChonSapXep = Model.TuyChon.OrderBy(r => r.GiaBan).ThenBy(r => r.TenTuyChon).ToList();
+    var muaDuoc = tuyChonSapXep.Where(row => row.SoLuongTon > 0).ToList();
+    var coNhieuTuyChon = tuyChonSapXep.Any(row => row.TenTuyChon != null);
+    var conHang = muaDuoc.Count > 0;
+    var danhMuc = (IEnumerable<LoaiSanPham>)ViewBag.DanhMuc;
+    var tenLoai = danhMuc != null
+        ? danhMuc.Where(l => l.MaLoai == Model.SanPham.MaLoai).Select(l => l.TenLoai).FirstOrDefault()
+        : null;
+    var giaThapNhat = tuyChonSapXep.Count > 0 ? tuyChonSapXep.Min(r => r.GiaBan) : Model.SanPham.DonGia;
+    var giaCaoNhat = tuyChonSapXep.Count > 0 ? tuyChonSapXep.Max(r => r.GiaBan) : Model.SanPham.DonGia;
+    var giaGocDon = !coNhieuTuyChon && tuyChonSapXep.Count > 0 ? tuyChonSapXep[0].DonGia : Model.SanPham.DonGia;
+
+    var boAnh = MoTaSanPhamHelper.TaoBoAnhHienThi(Model.SanPham, Model.HinhAnh, tenLoai);
+    // Xây dựng 1 mảng ảnh duy nhất đồng bộ chặt chẽ giữa Gallery và từng Phân loại hàng
+    var dsAnhDayDu = new List<KeyValuePair<string, string>>();
+    var chiSoTheoDuongDan = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    if (coNhieuTuyChon)
+    {
+        foreach (var h in boAnh)
+        {
+            if (!MoTaSanPhamHelper.LaAnhPlaceholder(h.Key) && !chiSoTheoDuongDan.ContainsKey(h.Key))
+            {
+                chiSoTheoDuongDan[h.Key] = dsAnhDayDu.Count;
+                dsAnhDayDu.Add(h);
+            }
+        }
+        foreach (var tc in tuyChonSapXep)
+        {
+            if (!MoTaSanPhamHelper.LaAnhPlaceholder(tc.HinhAnh) && !chiSoTheoDuongDan.ContainsKey(tc.HinhAnh))
+            {
+                var tenPl = MoTaSanPhamHelper.ChuanHoaTenPhanLoai(Model.SanPham.TenSanPham, tc.TenTuyChon);
+                chiSoTheoDuongDan[tc.HinhAnh] = dsAnhDayDu.Count;
+                dsAnhDayDu.Add(new KeyValuePair<string, string>(tc.HinhAnh, Model.SanPham.TenSanPham + (string.IsNullOrEmpty(tenPl) ? "" : " - " + tenPl)));
+            }
+        }
+    }
+    else if (boAnh.Count > 0)
+    {
+        // Sản phẩm không có phân loại: giữ đúng 1 ảnh chính duy nhất, không sinh thêm ảnh phụ
+        chiSoTheoDuongDan[boAnh[0].Key] = 0;
+        dsAnhDayDu.Add(boAnh[0]);
+    }
+
+    var anhDauTien = dsAnhDayDu.Count > 0 ? Url.Content(dsAnhDayDu[0].Key) : Url.Content("~/Content/Images/cua-hang/dung-cu.jpg");
+    var moTa = MoTaSanPhamHelper.XayDungMoTa(Model.SanPham, tenLoai, tuyChonSapXep);
+    var goiY = (Model.GoiY ?? new MatHang[0]).Take(10).ToList();
+    var tongAnh = dsAnhDayDu.Count;
+    var soAnhConLai = tongAnh > 4 ? tongAnh - 4 : 0;
+    var danhGiaCuaToi = Model.MaTaiKhoanHienTai.HasValue && !Model.LaQuanLyHoacNhanVien
+        ? Model.DanhGia.FirstOrDefault(r => r.MaTaiKhoan == Model.MaTaiKhoanHienTai.Value)
+        : null;
+}
+
+@Html.Partial("_BreadcrumbDanhMuc", new ViewDataDictionary { { "DanhMuc", ViewBag.DanhMuc }, { "MaLoai", Model.SanPham.MaLoai }, { "TenSanPham", Model.SanPham.TenSanPham } })
+
+<section class="details-grid detail-layout pdetail-hero" data-product-detail>
+    <div class="pdetail-left-col">
+        <div class="gallery detail-gallery pdetail-gallery pdetail-gallery-shopee @(tongAnh > 1 ? "has-thumbs" : "")" data-gallery>
+            <div class="detail-gallery-stage">
+                <div class="gallery-main detail-main-image pdetail-stage" data-zoom-stage>
+                    <img data-gallery-main src="@anhDauTien" alt="@Model.SanPham.TenSanPham" />
+
+                    @if (tongAnh > 1)
+                    {
+                        <button type="button" class="gallery-arrow gallery-arrow-prev" data-gallery-step="-1" aria-label="Ảnh trước">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="gallery-arrow gallery-arrow-next" data-gallery-step="1" aria-label="Ảnh tiếp theo">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    }
+
+                    <span class="gallery-badge-caption" data-gallery-caption hidden></span>
+                    <div class="pdetail-fav-overlay">
+                        @Html.Partial("_NutYeuThich", Model.SanPham.MaSanPham)
+                    </div>
+                    @if (tongAnh > 1)
+                    {
+                        <span class="gallery-counter" data-gallery-position aria-live="polite">1 / @tongAnh</span>
+                    }
+                    <button type="button" class="gallery-zoom-btn" data-gallery-zoom aria-label="Phóng to ảnh sản phẩm" title="Phóng to ảnh">
+                        <i class="bi bi-zoom-in" aria-hidden="true"></i>
+                        <span>Phóng to</span>
+                    </button>
+                </div>
+            </div>
+
+            @if (tongAnh > 1)
+            {
+                <div class="pdetail-thumb-grid" aria-label="Ảnh thu nhỏ sản phẩm">
+                    @for (var idx = 0; idx < tongAnh; idx++)
+                    {
+                        var hinh = dsAnhDayDu[idx];
+                        var laOThu4CoThem = idx == 3 && soAnhConLai > 0;
+                        var biAnTrongGrid = idx >= 4;
+                        <a href="@Url.Content(hinh.Key)"
+                           class="pdetail-thumb-item @(laOThu4CoThem ? "has-more-overlay" : "")"
+                           data-gallery-link
+                           @(laOThu4CoThem ? new HtmlString("data-open-all-gallery=\"true\"") : null)
+                           aria-current="@(idx == 0 ? "true" : null)"
+                           @if (biAnTrongGrid) { <text>hidden</text> }>
+                            <img src="@Url.Content(hinh.Key)" alt="@hinh.Value" loading="lazy" />
+                            @if (laOThu4CoThem)
+                            {
+                                <span class="pdetail-thumb-more" aria-label="Xem thêm @soAnhConLai ảnh khác">+@soAnhConLai</span>
+                            }
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="pdetail-highlights-card">
+            <p class="pdetail-short-title"><i class="bi bi-stars" aria-hidden="true"></i> Điểm nổi bật</p>
+            <ul class="detail-desc description">
+                @foreach (var dong in moTa.MoTaNgan)
+                {
+                    <li>@dong</li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div class="detail-copy pdetail-copy" data-reveal>
+        <div class="detail-eyebrow-row">
+            @if (!string.IsNullOrEmpty(tenLoai))
+            {
+                <a class="detail-eyebrow" href="@Url.Action("Index", "SanPham", new { maLoai = Model.SanPham.MaLoai })">@tenLoai</a>
+            }
+        </div>
+
+        <h1>@Model.SanPham.TenSanPham</h1>
+
+        <div class="detail-rating-bar">
+            @if (Model.SoLuotDanhGia > 0 && Model.DiemDanhGia.HasValue)
+            {
+                var nuaSaoTong = (int)Math.Round(Model.DiemDanhGia.Value * 2, MidpointRounding.AwayFromZero);
+                <a class="product-detail-rating" href="#danh-gia" aria-label="Đánh giá @Model.DiemDanhGia.Value.ToString("0.#") trên 5 sao từ @Model.SoLuotDanhGia lượt">
+                    <span class="rating-stars" aria-hidden="true">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            if (nuaSaoTong >= i * 2) { <i class="bi bi-star-fill"></i> }
+                            else if (nuaSaoTong == i * 2 - 1) { <i class="bi bi-star-half"></i> }
+                            else { <i class="bi bi-star"></i> }
+                        }
+                    </span>
+                    <strong>@Model.DiemDanhGia.Value.ToString("0.#")</strong>
+                    <span>(@Model.SoLuotDanhGia đánh giá)</span>
+                </a>
+                <span class="detail-dot" aria-hidden="true">·</span>
+            }
+            else
+            {
+                <span class="pdetail-authentic"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Hàng chính hãng</span>
+                <span class="detail-dot" aria-hidden="true">·</span>
+            }
+            <span class="detail-stock @(conHang ? "is-in" : "is-out")" data-detail-stock-status>
+                @(conHang ? "Còn hàng" : "Tạm hết hàng")
+            </span>
+        </div>
+
+        <div class="detail-price-box pdetail-price-band">
+            @if (coNhieuTuyChon && giaThapNhat != giaCaoNhat)
+            {
+                <strong data-detail-price>@giaThapNhat.ToString("#,0.##") đ – @giaCaoNhat.ToString("#,0.##") đ</strong>
+                <del data-detail-original hidden></del>
+            }
+            else
+            {
+                <strong data-detail-price>@giaThapNhat.ToString("#,0.##") đ</strong>
+                if (!coNhieuTuyChon && giaThapNhat < giaGocDon)
+                {
+                    <del data-detail-original>@giaGocDon.ToString("#,0.##") đ</del>
+                }
+                else
+                {
+                    <del data-detail-original hidden></del>
+                }
+            }
+            <small>/ @Model.SanPham.DonViTinh</small>
+            <span class="pdetail-discount-tag" data-detail-discount hidden></span>
+        </div>
+
+        @if (Model.KhuyenMaiApDung != null && Model.KhuyenMaiApDung.Count > 0)
+        {
+            <div class="product-promo-box" aria-label="Khuyến mãi đang áp dụng">
+                <p class="product-promo-heading">
+                    <i class="bi bi-tag-fill" aria-hidden="true"></i> Khuyến mãi đang áp dụng
+                </p>
+                <ul class="product-promo-list">
+                    @foreach (var km in Model.KhuyenMaiApDung)
+                    {
+                        <li>
+                            <span class="product-promo-badge">Giảm @km.PhanTramGiam.ToString("0.##")%</span>
+                            <strong>@km.TenKhuyenMai</strong>
+                            <small class="product-promo-end">Đến @km.NgayKetThuc.ToString("dd/MM/yyyy HH:mm")</small>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @using (Html.BeginForm("Them", "GioHang", FormMethod.Post, new { @class = "detail-buy-form", data_add_cart = "true" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@Url.Action("ChiTiet", new { id = Model.SanPham.MaSanPham })" />
+
+            if (coNhieuTuyChon)
+            {
+                <fieldset class="variant-chips detail-variants" id="tuy-chon">
+                    <legend>
+                        <span>Phân loại hàng</span>
+                        <span class="pdetail-selected-variant" data-selected-variant-label>@(conHang ? "Chọn phân loại bên dưới" : "Hiện tạm hết hàng")</span>
+                    </legend>
+                    <div class="detail-variant-grid">
+                        @for (var vi = 0; vi < tuyChonSapXep.Count; vi++)
+                        {
+                            var row = tuyChonSapXep[vi];
+                            var tenHienThi = MoTaSanPhamHelper.ChuanHoaTenPhanLoai(Model.SanPham.TenSanPham, row.TenTuyChon);
+                            var coAnhRieng = !MoTaSanPhamHelper.LaAnhPlaceholder(row.HinhAnh);
+                            var anhBienThe = coAnhRieng
+                                ? Url.Content(row.HinhAnh)
+                                : anhDauTien;
+                            var chiSoGallery = coAnhRieng && chiSoTheoDuongDan.ContainsKey(row.HinhAnh)
+                                ? chiSoTheoDuongDan[row.HinhAnh]
+                                : 0;
+                            var maMau = MoTaSanPhamHelper.LayMaMauTuyChon(row.TenTuyChon, vi);
+                            var phanTramGiam = row.GiaBan < row.DonGia && row.DonGia > 0
+                                ? (int)Math.Round(100m * (row.DonGia - row.GiaBan) / row.DonGia)
+                                : 0;
+                            <label class="@(row.SoLuongTon <= 0 ? "is-disabled" : "")">
+                                <input type="radio" name="maSanPham" value="@row.MaSanPham" required
+                                       disabled="@(row.SoLuongTon <= 0)"
+                                       data-stock="@row.SoLuongTon"
+                                       data-variant-name="@tenHienThi"
+                                       data-variant-price="@row.GiaBan.ToString("#,0.##") đ"
+                                       data-variant-original="@(row.GiaBan < row.DonGia ? row.DonGia.ToString("#,0.##") + " đ" : "")"
+                                       data-variant-discount="@(phanTramGiam > 0 ? "-" + phanTramGiam + "%" : "")"
+                                       data-variant-image="@anhBienThe"
+                                       data-gallery-index="@chiSoGallery" />
+                                <span class="variant-swatch" style="background:@maMau;" aria-hidden="true"></span>
+                                <span class="detail-variant-body">
+                                    <b>@tenHienThi</b>
+                                    <small>
+                                        @row.GiaBan.ToString("#,0.##") đ
+                                        @if (row.GiaBan < row.DonGia) { <del>@row.DonGia.ToString("#,0.##") đ</del> }
+                                        @if (row.SoLuongTon <= 0) { <span class="variant-out-label">· Hết hàng</span> }
+                                    </small>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+            else if (conHang)
+            {
+                <input type="hidden" name="maSanPham" value="@muaDuoc[0].MaSanPham" />
+            }
+
+            if (!conHang)
+            {
+                <p class="pdetail-soldout-note">
+                    <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                    Sản phẩm hiện tạm hết hàng. Bạn có thể bấm tim để lưu và theo dõi khi hàng về lại.
+                </p>
+            }
+
+            <div class="pdetail-qty-row">
+                <span class="pdetail-qty-label">Số lượng</span>
+                <div class="pdetail-qty-stepper @(conHang ? "" : "is-disabled")" data-detail-stepper>
+                    <button type="button" data-qty-step="-1" aria-label="Giảm số lượng" disabled="@(!conHang)">−</button>
+                    <input id="soLuong" class="quantity" name="soLuong" type="number" value="1" min="1"
+                           max="@(conHang ? muaDuoc.Max(row => row.SoLuongTon) : 1)" required
+                           disabled="@(!conHang)" aria-label="Số lượng mua" />
+                    <button type="button" data-qty-step="1" aria-label="Tăng số lượng" disabled="@(!conHang)">+</button>
+                </div>
+            </div>
+
+            <div class="detail-buy-row pdetail-cta-row">
+                <button class="button pdetail-btn-cart @(conHang ? "" : "is-locked")" type="@(conHang ? "submit" : "button")" disabled="@(!conHang)">
+                    <i class="bi @(conHang ? "bi-cart-plus" : "bi-cart-x")" aria-hidden="true"></i>
+                    <span>Thêm giỏ hàng</span>
+                </button>
+                <button class="button pdetail-btn-buynow @(conHang ? "" : "is-locked")" type="@(conHang ? "submit" : "button")" name="muaNgay" value="true" disabled="@(!conHang)">
+                    <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>
+                    <span>Mua ngay</span>
+                </button>
+            </div>
+        }
+
+        <dl class="detail-specs pdetail-quick-specs">
+            <div><dt>Mã sản phẩm</dt><dd>#@Model.SanPham.MaSanPham</dd></div>
+            @if (!string.IsNullOrWhiteSpace(Model.SanPham.ThuongHieu))
+            {
+                <div><dt>Thương hiệu</dt><dd>@Html.ActionLink(Model.SanPham.ThuongHieu, "Index", "SanPham", new { thuongHieu = Model.SanPham.ThuongHieu }, null)</dd></div>
+            }
+            <div><dt>Vận chuyển</dt><dd>Miễn phí giao hàng cho đơn từ 300.000 đ · COD toàn quốc</dd></div>
+        </dl>
+
+        <div class="pdetail-trust-bar" aria-label="Cam kết mua sắm">
+            <span><i class="bi bi-shield-check" aria-hidden="true"></i> Đảm bảo chính hãng</span>
+            <span><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Đổi trả dễ dàng 7 ngày</span>
+            <span><i class="bi bi-cash-coin" aria-hidden="true"></i> Kiểm tra khi nhận hàng</span>
+        </div>
+    </div>
+</section>
+
+<section class="pdetail-long-section" id="mo-ta-chi-tiet" aria-label="Thông tin chi tiết sản phẩm">
+    <div class="pdetail-long-card">
+        <div class="pdetail-long-head">
+            <h2><i class="bi bi-card-list" aria-hidden="true"></i> Chi tiết sản phẩm</h2>
+        </div>
+        <div class="pdetail-specs-table">
+            @foreach (var ts in moTa.ThongSo)
+            {
+                <div class="pdetail-spec-row">
+                    <span class="pdetail-spec-key">@ts.Key</span>
+                    <span class="pdetail-spec-val">@ts.Value</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="pdetail-long-card">
+        <div class="pdetail-long-head">
+            <h2><i class="bi bi-file-text" aria-hidden="true"></i> Mô tả sản phẩm</h2>
+        </div>
+        <div class="pdetail-long-body">
+            <p class="pdetail-long-intro">@moTa.GioiThieu</p>
+
+            <h3>Đặc điểm nổi bật</h3>
+            <ul class="pdetail-long-list">
+                @foreach (var item in moTa.DacDiemNoiBat)
+                {
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>@item</span></li>
+                }
+            </ul>
+
+            <h3>Hướng dẫn sử dụng &amp; bảo quản</h3>
+            <ul class="pdetail-long-list">
+                @foreach (var tip in moTa.HuongDanBaoQuan)
+                {
+                    <li><i class="bi bi-info-circle" aria-hidden="true"></i><span>@tip</span></li>
+                }
+            </ul>
+
+            <div class="pdetail-policy-box">
+                <strong><i class="bi bi-award" aria-hidden="true"></i> Cam kết từ Góc Văn Phòng</strong>
+                <p>Sản phẩm giống mô tả, đóng gói chống sốc cẩn thận trước khi bàn giao vận chuyển. Hỗ trợ đổi mới trong vòng 7 ngày nếu sản phẩm bị lỗi kỹ thuật hoặc hư hỏng trong quá trình vận chuyển.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="panel detail-reviews pdetail-reviews-section" id="danh-gia">
+    <div class="pdetail-reviews-head">
+        <h2><i class="bi bi-star-half" aria-hidden="true"></i> Đánh giá sản phẩm</h2>
+        <div class="pdetail-reviews-head-right">
+            @if (Model.SoLuotDanhGia > 0 && Model.DiemDanhGia.HasValue)
+            {
+                <span class="pdetail-reviews-pill">@Model.DiemDanhGia.Value.ToString("0.#") / 5 · @Model.SoLuotDanhGia lượt đánh giá</span>
+            }
+            @if (Model.CoTheDanhGia)
+            {
+                <button type="button" class="button pdetail-write-review-btn" data-toggle-review-box="viet-danh-gia-moi">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i> Viết đánh giá
+                </button>
+            }
+            else if (danhGiaCuaToi != null)
+            {
+                <button type="button" class="button secondary pdetail-write-review-btn" data-toggle-review-box="edit-review-@danhGiaCuaToi.MaTaiKhoan">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i> Sửa đánh giá của bạn
+                </button>
+            }
+            else if (!Model.MaTaiKhoanHienTai.HasValue)
+            {
+                <a class="button pdetail-write-review-btn" href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Url.Action("ChiTiet", "SanPham", new { id = Model.SanPham.MaSanPham }) + "#danh-gia" })">
+                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Đăng nhập để đánh giá
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (Model.SoLuotDanhGia > 0 && Model.DiemDanhGia.HasValue)
+    {
+        var nuaSao = (int)Math.Round(Model.DiemDanhGia.Value * 2, MidpointRounding.AwayFromZero);
+        <div class="review-summary">
+            <strong class="review-score">@Model.DiemDanhGia.Value.ToString("0.#")</strong>
+            <div>
+                <div class="rating-stars" role="img" aria-label="Điểm trung bình @Model.DiemDanhGia.Value.ToString("0.#") trên 5 sao">
+                    @for (var i = 1; i <= 5; i++)
+                    {
+                        if (nuaSao >= i * 2) { <i class="bi bi-star-fill" aria-hidden="true"></i> }
+                        else if (nuaSao == i * 2 - 1) { <i class="bi bi-star-half" aria-hidden="true"></i> }
+                        else { <i class="bi bi-star" aria-hidden="true"></i> }
+                    }
+                </div>
+                <p class="muted mb-0">@Model.SoLuotDanhGia lượt đánh giá từ khách hàng</p>
+            </div>
+        </div>
+    }
+
+    @if (Model.CoTheDanhGia)
+    {
+        <div class="pdetail-review-composer" id="viet-danh-gia-moi">
+            @using (Html.BeginForm("DanhGia", "SanPham", new { id = Model.SanPham.MaSanPham }, FormMethod.Post, new { @class = "form-stack pdetail-review-form" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="pdetail-review-form-top">
+                    <strong>Chia sẻ cảm nhận của bạn về sản phẩm này</strong>
+                    <div class="pdetail-star-picker" role="radiogroup" aria-label="Chọn số sao đánh giá">
+                        @for (var sao = 5; sao >= 1; sao--)
+                        {
+                            <input type="radio" id="star-new-@sao" name="soSao" value="@sao" @(sao == 5 ? "checked" : null) required />
+                            <label for="star-new-@sao" title="@sao sao"><i class="bi bi-star-fill" aria-hidden="true"></i></label>
+                        }
+                    </div>
+                </div>
+                <label>
+                    Nội dung đánh giá
+                    <textarea name="binhLuan" maxlength="500" required rows="3" placeholder="Sản phẩm có đúng mô tả không? Chất lượng mực/giấy, độ bền, đóng gói ra sao…"></textarea>
+                </label>
+                <div class="review-inline-actions">
+                    <button class="button" type="submit"><i class="bi bi-send-fill" aria-hidden="true"></i> Gửi đánh giá</button>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.DanhGia.Count == 0)
+    {
+        <p class="muted mb-0">Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ cảm nhận!</p>
+    }
+    <div class="pdetail-review-list" data-review-list>
+        @for (var rIdx = 0; rIdx < Model.DanhGia.Count; rIdx++)
+        {
+            var row = Model.DanhGia[rIdx];
+            var laCuaToi = Model.MaTaiKhoanHienTai.HasValue && Model.MaTaiKhoanHienTai.Value == row.MaTaiKhoan && !Model.LaQuanLyHoacNhanVien;
+            var laAnMacDinh = rIdx >= 5;
+            PhanHoiDanhGiaItem phanHoi = null;
+            if (Model.PhanHoiDanhGia != null)
+            {
+                Model.PhanHoiDanhGia.TryGetValue(row.MaTaiKhoan, out phanHoi);
+            }
+            <article class="review review-card @(laAnMacDinh ? "is-extra-review" : "")" @(laAnMacDinh ? new HtmlString("data-extra-review=\"true\"") : null) @if (laAnMacDinh) { <text>hidden</text> }>
+                <div class="review-head-row">
+                    <div class="review-head">
+                        <strong>@row.TacGia.HoTen</strong>
+                        <span class="rating-stars" role="img" aria-label="@row.SoSao trên 5 sao">
+                            @for (var i = 1; i <= 5; i++)
+                            {
+                                <i class="bi @(i <= row.SoSao ? "bi-star-fill" : "bi-star")" aria-hidden="true"></i>
+                            }
+                        </span>
+                        <span class="muted">@row.SoSao/5 · @row.NgayTao.ToString("dd/MM/yyyy")</span>
+                    </div>
+                    <div class="review-actions">
+                        @if (laCuaToi)
+                        {
+                            <button type="button" class="review-act-btn" data-toggle-review-box="edit-review-@row.MaTaiKhoan">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i> Chỉnh sửa
+                            </button>
+                        }
+                        @if (Model.LaQuanLyHoacNhanVien)
+                        {
+                            <button type="button" class="review-act-btn" data-toggle-review-box="reply-review-@row.MaTaiKhoan">
+                                <i class="bi bi-reply" aria-hidden="true"></i> @(phanHoi != null ? "Sửa phản hồi" : "Trả lời")
+                            </button>
+                            using (Html.BeginForm("XoaDanhGia", "SanPham", new { id = Model.SanPham.MaSanPham, maTacGia = row.MaTaiKhoan }, FormMethod.Post,
+                                new { @class = "review-del-form", data_confirm = "Bạn chắc chắn muốn xóa đánh giá của " + row.TacGia.HoTen + "?" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="review-act-btn is-danger">
+                                    <i class="bi bi-trash3" aria-hidden="true"></i> Xóa
+                                </button>
+                            }
+                        }
+                    </div>
+                </div>
+                <p class="review-body">@row.BinhLuan</p>
+
+                @if (laCuaToi)
+                {
+                    <div class="review-inline-box" id="edit-review-@row.MaTaiKhoan" hidden>
+                        @using (Html.BeginForm("SuaDanhGia", "SanPham", new { id = Model.SanPham.MaSanPham }, FormMethod.Post, new { @class = "form-stack" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <div class="review-inline-grid">
+                                <label>
+                                    Số sao
+                                    <select name="soSao">
+                                        @for (var sao = 5; sao >= 1; sao--)
+                                        {
+                                            <option value="@sao" @(sao == row.SoSao ? "selected" : null)>@sao sao</option>
+                                        }
+                                    </select>
+                                </label>
+                            </div>
+                            <label>
+                                Nội dung đánh giá
+                                <textarea name="binhLuan" maxlength="500" required rows="3">@row.BinhLuan</textarea>
+                            </label>
+                            <div class="review-inline-actions">
+                                <button type="button" class="button secondary" data-toggle-review-box="edit-review-@row.MaTaiKhoan">Hủy</button>
+                                <button type="submit" class="button">Lưu thay đổi</button>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (phanHoi != null)
+                {
+                    <div class="review-shop-reply">
+                        <div class="review-shop-reply-head">
+                            <span class="review-shop-badge">
+                                <i class="bi bi-shop" aria-hidden="true"></i> @phanHoi.TenShop
+                            </span>
+                            <span class="review-shop-time">@phanHoi.CapNhatLuc.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                        <p>@phanHoi.NoiDung</p>
+                    </div>
+                }
+
+                @if (Model.LaQuanLyHoacNhanVien)
+                {
+                    <div class="review-inline-box" id="reply-review-@row.MaTaiKhoan" hidden>
+                        @using (Html.BeginForm("PhanHoiDanhGia", "SanPham", new { id = Model.SanPham.MaSanPham, maTacGia = row.MaTaiKhoan }, FormMethod.Post, new { @class = "form-stack" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <label>
+                                Phản hồi dưới tên Shop (@PhanHoiDanhGiaService.TenShopMacDinh)
+                                <textarea name="noiDung" maxlength="500" required rows="2" placeholder="Nhập nội dung phản hồi khách hàng…">@(phanHoi != null ? phanHoi.NoiDung : "")</textarea>
+                            </label>
+                            <div class="review-inline-actions">
+                                <button type="button" class="button secondary" data-toggle-review-box="reply-review-@row.MaTaiKhoan">Đóng</button>
+                                <button type="submit" class="button">Gửi phản hồi Shop</button>
+                            </div>
+                        }
+                    </div>
+                }
+            </article>
+        }
+    </div>
+
+    @if (Model.DanhGia.Count > 5)
+    {
+        <div class="review-more-wrap">
+            <button type="button" class="review-more-btn" data-toggle-more-reviews data-total="@Model.DanhGia.Count" aria-expanded="false">
+                <span>Xem tất cả đánh giá (@Model.DanhGia.Count)</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+        </div>
+    }
+</section>
+
+@if (goiY.Count > 0)
+{
+    <section class="detail-related-section suggest-carousel-section" data-suggest-carousel aria-label="Gợi ý sản phẩm">
+        <div class="suggest-carousel-head">
+            <h2 class="detail-section-title">Gợi ý sản phẩm</h2>
+            <span class="suggest-carousel-meta" data-carousel-count>@goiY.Count sản phẩm</span>
+        </div>
+        <div class="suggest-carousel-wrap">
+            <button type="button" class="suggest-arrow suggest-arrow-prev" data-carousel-prev aria-label="Xem sản phẩm trước" hidden>
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <div class="suggest-carousel-track" data-carousel-track>
+                @foreach (var sp in goiY)
+                {
+                    <div class="suggest-carousel-slide">
+                        @Html.Partial("_TheSanPham", sp)
+                    </div>
+                }
+            </div>
+            <button type="button" class="suggest-arrow suggest-arrow-next" data-carousel-next aria-label="Xem sản phẩm tiếp theo">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+    </section>
+}
+
+<dialog class="gallery-lightbox" id="gallery-lightbox" aria-label="Xem toàn bộ ảnh sản phẩm">
+    <div class="gallery-lightbox-inner">
+        <button type="button" class="gallery-lightbox-close" data-lightbox-close aria-label="Đóng">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <div class="gallery-lightbox-stage">
+            <button type="button" class="gallery-arrow gallery-arrow-prev" data-lightbox-step="-1" aria-label="Ảnh trước">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <figure class="gallery-lightbox-figure">
+                <img data-lightbox-img src="" alt="" />
+                <figcaption data-lightbox-caption></figcaption>
+            </figure>
+            <button type="button" class="gallery-arrow gallery-arrow-next" data-lightbox-step="1" aria-label="Ảnh tiếp theo">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+        @if (tongAnh > 1)
+        {
+            <div class="gallery-lightbox-strip" data-lightbox-strip aria-label="Tất cả ảnh sản phẩm">
+                @for (var idx = 0; idx < tongAnh; idx++)
+                {
+                    var hinh = dsAnhDayDu[idx];
+                    <button type="button" class="gallery-lightbox-thumb" data-lightbox-index="@idx" aria-label="Xem ảnh @(idx + 1)">
+                        <img src="@Url.Content(hinh.Key)" alt="@hinh.Value" loading="lazy" />
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</dialog>

@@ -1,0 +1,8 @@
+@model int
+@{
+    var danhMuc = (IEnumerable<LoaiSanPham>)ViewBag.DanhMuc;
+    var nhom = danhMuc.FirstOrDefault(loai => loai.MaLoai == Model);
+    var ten = nhom == null ? "" : nhom.TenLoai.ToLowerInvariant();
+    var anh = ten.Contains("bút") ? "but-viet" : ten.Contains("sổ") ? "so-tay" : ten.Contains("giấy") ? "ban-lam-viec" : "dung-cu";
+}
+<img src="@Url.Content("~/Content/Images/cua-hang/" + anh + ".jpg")" alt="" loading="lazy" decoding="async" />

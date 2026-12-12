@@ -1,0 +1,110 @@
+@model TaiKhoanQuanTri
+@{
+    ViewBag.Title = "Phân quyền tài khoản";
+    var laMinh = ViewBag.LaMinh == true;
+    var matKhauTam = ViewBag.MatKhauTam as string;
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "QuanLyTaiKhoan")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quản lý tài khoản</span></a>
+        </p>
+        <h1>
+            <span>Phân quyền tài khoản</span>
+            <span class="admin-badge @(Model.TrangThai ? "is-success" : "is-danger")">
+                <span class="admin-badge-dot" aria-hidden="true"></span>
+                @(Model.TrangThai ? "Đang hoạt động" : "Đã khóa")
+            </span>
+        </h1>
+        <p class="admin-page-sub">Cập nhật vai trò, trạng thái khóa đăng nhập và mật khẩu tạm cho <strong>@Model.TenDangNhap</strong>.</p>
+    </div>
+</div>
+
+@if (matKhauTam != null)
+{
+    <div class="admin-alert is-success" role="status">
+        <i class="bi bi-key-fill" aria-hidden="true"></i>
+        <div>
+            <strong>Mật khẩu tạm: <code>@matKhauTam</code></strong>
+            <div class="admin-cell-sub" style="color:inherit;">Sao chép ngay. Mật khẩu này chỉ hiển thị một lần và người dùng sẽ phải đổi mật khẩu khi đăng nhập.</div>
+        </div>
+    </div>
+}
+
+@if (!laMinh)
+{
+    using (Html.BeginForm("Sua", "QuanLyTaiKhoan", new { id = Model.MaTaiKhoan }, FormMethod.Post, new { @class = "admin-form-card" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="admin-form-body">
+            <dl class="admin-dl">
+                <dt>Tên đăng nhập</dt><dd><strong>@Model.TenDangNhap</strong></dd>
+                <dt>Họ tên</dt><dd>@Model.HoTen</dd>
+                <dt>Email</dt><dd>@Model.Email</dd>
+            </dl>
+            <div class="admin-form-grid">
+                <div class="field">
+                    @Html.LabelFor(m => m.Quyen)
+                    @Html.EnumDropDownListFor(m => m.Quyen)
+                </div>
+                <div class="field" style="align-self:end;">
+                    <label class="admin-check-row">
+                        @Html.CheckBoxFor(m => m.TrangThai)
+                        <span>Cho phép đăng nhập vào hệ thống</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="admin-form-footer">
+            <button class="admin-btn admin-btn-primary" type="submit">
+                <i class="bi bi-check2" aria-hidden="true"></i><span>Lưu quyền và trạng thái</span>
+            </button>
+            <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "QuanLyTaiKhoan")">Hủy</a>
+        </div>
+    }
+
+    using (Html.BeginForm("ChuyenTrangThai", "QuanLyTaiKhoan", new { id = Model.MaTaiKhoan, khoa = Model.TrangThai, quayVe = "sua" }, FormMethod.Post,
+        new
+        {
+            @class = "admin-form-card",
+            data_confirm = Model.TrangThai
+                ? "Khóa tài khoản \"" + Model.TenDangNhap + "\" ngay lập tức? Người dùng này sẽ bị chặn đăng nhập và không thể truy cập hệ thống."
+                : "Mở khóa tài khoản \"" + Model.TenDangNhap + "\" để cho phép đăng nhập trở lại?",
+            data_confirm_label = Model.TrangThai ? "Khóa tài khoản" : "Mở khóa tài khoản"
+        }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="admin-form-body">
+            <div class="admin-lock-row">
+                <div>
+                    <h2>@(Model.TrangThai ? "Khóa tài khoản" : "Mở khóa tài khoản")</h2>
+                    <p class="admin-page-sub" style="margin:0;">
+                        @(Model.TrangThai
+                            ? "Khi khóa, tài khoản sẽ bị đăng xuất khỏi mọi phiên hiện tại và bị chặn đăng nhập ngay lập tức."
+                            : "Tài khoản này đang bị khóa và không thể truy cập hệ thống. Bấm mở khóa để khôi phục quyền đăng nhập.")
+                    </p>
+                </div>
+                <button class="admin-btn @(Model.TrangThai ? "admin-btn-danger" : "admin-btn-primary")" type="submit">
+                    <i class="bi @(Model.TrangThai ? "bi-lock-fill" : "bi-unlock-fill")" aria-hidden="true"></i>
+                    <span>@(Model.TrangThai ? "Khóa tài khoản" : "Mở khóa tài khoản")</span>
+                </button>
+            </div>
+        </div>
+    }
+}
+
+@using (Html.BeginForm("DatLaiMatKhau", "QuanLyTaiKhoan", new { id = Model.MaTaiKhoan }, FormMethod.Post,
+    new { @class = "admin-form-card", data_confirm = "Tạo mật khẩu tạm mới cho tài khoản này? Các phiên đăng nhập cũ sẽ hết hiệu lực.", data_confirm_label = "Đặt lại mật khẩu" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="admin-form-body">
+        <h2>Cấp mật khẩu tạm</h2>
+        <p class="admin-page-sub" style="margin:0;">Sinh mật khẩu ngẫu nhiên mới, hủy các liên kết đặt lại cũ và buộc tài khoản đổi mật khẩu ở lần đăng nhập kế tiếp.</p>
+        <div>
+            <button class="admin-btn admin-btn-secondary" type="submit">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>Đặt lại mật khẩu</span>
+            </button>
+        </div>
+    </div>
+}

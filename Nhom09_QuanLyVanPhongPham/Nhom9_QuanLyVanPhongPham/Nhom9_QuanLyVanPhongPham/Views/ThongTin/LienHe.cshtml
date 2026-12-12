@@ -1,0 +1,88 @@
+@{
+    ViewBag.Title = "Liên hệ";
+    var diaChi = (ViewBag.DiaChi as string) ?? "140 Lê Trọng Tấn, phường Tây Thạnh, quận Tân Phú, Thành phố Hồ Chí Minh";
+    var hotline = (ViewBag.Hotline as string) ?? "1900 6868";
+    var email = (ViewBag.Email as string) ?? "lienhe@huit.edu.vn";
+}
+
+<article class="info-page">
+    <section class="info-hero">
+        <span class="info-kicker"><i class="bi bi-headset" aria-hidden="true"></i> Kết nối với chúng tôi</span>
+        <h1>Liên hệ <em>Góc Văn Phòng</em></h1>
+        <p class="info-lead">
+            Bạn cần tư vấn chọn văn phòng phẩm, kiểm tra tiến độ đơn hàng hay đặt mua số lượng lớn cho lớp học, doanh nghiệp?
+            Hãy liên hệ ngay qua các kênh bên dưới.
+        </p>
+    </section>
+
+    <section class="info-highlights-3" aria-label="Kênh liên hệ trực tiếp">
+        <div class="info-contact-card">
+            <span class="info-icon-circle"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i></span>
+            <h3>Địa chỉ cửa hàng</h3>
+            <p>@diaChi</p>
+            <span class="info-contact-meta">Khu vực ĐH Công Thương TP.HCM (HUIT)</span>
+        </div>
+
+        <div class="info-contact-card is-accent">
+            <span class="info-icon-circle"><i class="bi bi-telephone-fill" aria-hidden="true"></i></span>
+            <h3>Tổng đài Hotline</h3>
+            <p><a class="info-contact-link" href="tel:@hotline.Replace(" ", "")">@hotline</a></p>
+            <span class="info-contact-meta">Hỗ trợ đơn hàng &amp; đổi trả nhanh chóng</span>
+        </div>
+
+        <div class="info-contact-card">
+            <span class="info-icon-circle"><i class="bi bi-envelope-fill" aria-hidden="true"></i></span>
+            <h3>Email hỗ trợ</h3>
+            <p><a class="info-contact-link" href="mailto:@email">@email</a></p>
+            <span class="info-contact-meta">Phản hồi trong vòng 24 giờ làm việc</span>
+        </div>
+    </section>
+
+    <section class="info-story-grid">
+        <div class="info-card">
+            <span class="info-section-tag">Lịch phục vụ</span>
+            <h2>Giờ làm việc &amp; Hỗ trợ trực tuyến</h2>
+            <ul class="info-hours-list">
+                <li>
+                    <span><i class="bi bi-clock" aria-hidden="true"></i> Thứ 2 – Thứ 6</span>
+                    <strong>08:00 – 17:30</strong>
+                </li>
+                <li>
+                    <span><i class="bi bi-clock" aria-hidden="true"></i> Thứ 7</span>
+                    <strong>08:00 – 17:00</strong>
+                </li>
+                <li>
+                    <span><i class="bi bi-calendar-x" aria-hidden="true"></i> Chủ nhật &amp; Ngày lễ</span>
+                    <strong class="is-muted">Tạm nghỉ (đặt hàng online 24/7)</strong>
+                </li>
+            </ul>
+            <p class="info-note-text mb-0">
+                <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+                Cần hỏi đáp ngay? Bấm nút <strong>Chat hỗ trợ</strong> màu cam ở góc dưới bên phải màn hình để trò chuyện trực tiếp với nhân viên của shop.
+            </p>
+        </div>
+
+        <div class="info-card">
+            <span class="info-section-tag">Giải đáp nhanh</span>
+            <h2>Câu hỏi thường gặp</h2>
+            <div class="info-faq-list">
+                <details class="info-faq-item" open>
+                    <summary>Tôi có được kiểm tra hàng trước khi thanh toán không?</summary>
+                    <p>Có. Tất cả đơn hàng COD tại Góc Văn Phòng đều hỗ trợ kiểm tra đúng sản phẩm, phân loại và số lượng trước khi thanh toán cho nhân viên giao hàng.</p>
+                </details>
+                <details class="info-faq-item">
+                    <summary>Đơn hàng bao nhiêu thì được miễn phí vận chuyển?</summary>
+                    <p>Đơn hàng có giá trị tiền hàng (sau giảm giá) từ 300.000 đ trở lên sẽ được tự động miễn phí giao hàng tiêu chuẩn.</p>
+                </details>
+                <details class="info-faq-item">
+                    <summary>Nếu nhận hàng bị lỗi hoặc sai màu thì xử lý thế nào?</summary>
+                    <p>Bạn chỉ cần giữ mã đơn hàng, chụp ảnh sản phẩm và nhắn qua Chat hỗ trợ hoặc Hotline @hotline trong vòng 7 ngày để được đổi mới miễn phí.</p>
+                </details>
+                <details class="info-faq-item">
+                    <summary>Cửa hàng có hỗ trợ đơn số lượng lớn cho lớp hoặc văn phòng?</summary>
+                    <p>Có. Vui lòng gửi danh sách sản phẩm cần báo giá về email @email hoặc gọi @hotline để nhân viên chuẩn bị hàng và áp dụng ưu đãi tốt nhất.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+</article>

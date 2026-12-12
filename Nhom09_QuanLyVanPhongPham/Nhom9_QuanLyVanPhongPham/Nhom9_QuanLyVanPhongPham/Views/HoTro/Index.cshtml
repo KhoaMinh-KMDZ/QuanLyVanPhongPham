@@ -1,0 +1,79 @@
+@model Nhom9_QuanLyVanPhongPham.Services.HoiThoaiHoTro
+@{
+    ViewBag.Title = "Hỗ trợ khách hàng";
+    var taiKhoan = ViewBag.TaiKhoanHienTai as TaiKhoan;
+}
+
+<p class="crumbs">@Html.ActionLink("Trang chủ", "Index", "TrangChu") / Hỗ trợ khách hàng</p>
+
+<section class="support-page-card" data-customer-chat-page
+         data-poll-url="@Url.Action("TinNhan", "HoTro")"
+         data-send-url="@Url.Action("GuiTin", "HoTro")">
+    <header class="support-page-head">
+        <div class="chat-drawer-title">
+            <span class="chat-drawer-avatar" aria-hidden="true"><i class="bi bi-headset"></i></span>
+            <div>
+                <h1>Hỗ trợ khách hàng</h1>
+                <small data-chat-status>
+                    @(Model != null && !string.IsNullOrEmpty(Model.TenNhanVienPhuTrach)
+                        ? "Nhân viên " + Model.TenNhanVienPhuTrach + " đang hỗ trợ bạn"
+                        : "Nhắn tin để nhân viên Góc Văn Phòng kết nối hỗ trợ")
+                </small>
+            </div>
+        </div>
+    </header>
+
+    <div class="chat-messages support-page-messages" data-chat-messages role="log" aria-live="polite">
+        @if (Model == null || Model.TinNhan.Count == 0)
+        {
+            <div class="chat-welcome">
+                Xin chào <strong>@(taiKhoan != null ? taiKhoan.HoTen : "bạn")</strong>! Hãy gửi câu hỏi của bạn, nhân viên cửa hàng sẽ tiếp nhận và trả lời trực tiếp tại đây.
+            </div>
+        }
+        else
+        {
+            foreach (var m in Model.TinNhan)
+            {
+                if (m.Loai == "HeThong")
+                {
+                    <div class="chat-system-msg">
+                        <span>@m.NoiDung</span>
+                        <small>@m.ThoiGian.ToString("HH:mm dd/MM")</small>
+                    </div>
+                }
+                else
+                {
+                    var laMinh = m.Loai == "KhachHang";
+                    <div class="chat-bubble-row @(laMinh ? "is-me" : "is-other")">
+                        <div class="chat-bubble">
+                            @if (!laMinh)
+                            {
+                                <span class="chat-sender">@m.TenNguoiGui</span>
+                            }
+                            <p>@m.NoiDung</p>
+                            <small>@m.ThoiGian.ToString("HH:mm dd/MM")</small>
+                        </div>
+                    </div>
+                }
+            }
+        }
+    </div>
+
+    <div class="chat-waiting-banner" data-chat-waiting hidden>
+        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        <span>Vui lòng chờ kết nối tới nhân viên hỗ trợ…</span>
+    </div>
+
+    <p class="chat-error" data-chat-error role="alert" hidden></p>
+
+    @using (Html.BeginForm("GuiTin", "HoTro", FormMethod.Post, new { @class = "chat-composer support-page-composer", data_chat_form = "true" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="text" name="noiDung" maxlength="1000" required autocomplete="off"
+               placeholder="Nhập tin nhắn cần hỗ trợ…" aria-label="Nội dung tin nhắn" />
+        <button type="submit">
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+            <span>Gửi</span>
+        </button>
+    }
+</section>

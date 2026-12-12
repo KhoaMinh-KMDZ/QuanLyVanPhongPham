@@ -1,0 +1,184 @@
+@model IReadOnlyList<Nhom9_QuanLyVanPhongPham.Services.PhieuNhapKho>
+@{
+    var laAdmin = ViewBag.LaAdmin is bool && (bool)ViewBag.LaAdmin;
+    ViewBag.Title = laAdmin ? "Duyệt nhập kho" : "Phiếu yêu cầu nhập kho";
+    var trangThaiLoc = (ViewBag.TrangThaiLoc as string) ?? "";
+    var soChoDuyet = ViewBag.SoChoDuyet is int ? (int)ViewBag.SoChoDuyet : 0;
+    var soDaDuyet = ViewBag.SoDaDuyet is int ? (int)ViewBag.SoDaDuyet : 0;
+    var soTuChoi = ViewBag.SoTuChoi is int ? (int)ViewBag.SoTuChoi : 0;
+    var tongTatCa = soChoDuyet + soDaDuyet + soTuChoi;
+    var tonHienTai = (IDictionary<int, int>)ViewBag.TonHienTai ?? new Dictionary<int, int>();
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "KhoHang")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kho hàng</span></a>
+        </p>
+        <h1>
+            <span>@(laAdmin ? "Duyệt phiếu nhập kho" : "Phiếu nhập kho của tôi")</span>
+            @if (soChoDuyet > 0)
+            {
+                <span class="admin-badge is-warning">@soChoDuyet chờ duyệt</span>
+            }
+        </h1>
+        <p class="admin-page-sub">
+            @(laAdmin
+                ? "Xem xét lý do nhập hàng và danh sách sản phẩm do nhân viên đề xuất. Khi duyệt, tồn kho sẽ tự động được cộng ngay."
+                : "Theo dõi trạng thái phê duyệt các phiếu yêu cầu nhập kho bạn đã gửi lên Quản trị viên.")
+        </p>
+    </div>
+    <div class="admin-page-actions">
+        @if (!laAdmin)
+        {
+            <a class="admin-btn admin-btn-primary" href="@Url.Action("TaoPhieuNhap", "KhoHang")">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tạo phiếu nhập kho</span>
+            </a>
+        }
+        <a class="admin-btn admin-btn-secondary" href="@Url.Action("Index", "KhoHang")">
+            <i class="bi bi-boxes" aria-hidden="true"></i><span>Về kho hàng</span>
+        </a>
+    </div>
+</div>
+
+<nav class="admin-tabs" aria-label="Lọc trạng thái phiếu nhập kho">
+    <a class="admin-tab @(trangThaiLoc == "ChoDuyet" ? "is-active" : "")" href="@Url.Action("DuyetNhap", "KhoHang", new { trangThai = "ChoDuyet" })">
+        <span>Chờ duyệt</span><span class="admin-tab-count">@soChoDuyet</span>
+    </a>
+    <a class="admin-tab @(trangThaiLoc == "DaDuyet" ? "is-active" : "")" href="@Url.Action("DuyetNhap", "KhoHang", new { trangThai = "DaDuyet" })">
+        <span>Đã duyệt</span><span class="admin-tab-count">@soDaDuyet</span>
+    </a>
+    <a class="admin-tab @(trangThaiLoc == "TuChoi" ? "is-active" : "")" href="@Url.Action("DuyetNhap", "KhoHang", new { trangThai = "TuChoi" })">
+        <span>Từ chối</span><span class="admin-tab-count">@soTuChoi</span>
+    </a>
+    <a class="admin-tab @(string.IsNullOrEmpty(trangThaiLoc) ? "is-active" : "")" href="@Url.Action("DuyetNhap", "KhoHang")">
+        <span>Tất cả</span><span class="admin-tab-count">@tongTatCa</span>
+    </a>
+</nav>
+
+@if (Model.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+        <h3>Chưa có phiếu nhập kho nào ở mục này</h3>
+        <p>@(laAdmin ? "Khi nhân viên gửi yêu cầu nhập hàng mới, phiếu sẽ hiển thị ngay tại đây để bạn phê duyệt." : "Bạn có thể chọn nhiều sản phẩm trong kho và gửi yêu cầu nhập hàng ngay.")</p>
+        @if (!laAdmin)
+        {
+            <a class="admin-btn admin-btn-primary admin-btn-sm" href="@Url.Action("TaoPhieuNhap", "KhoHang")">+ Tạo phiếu nhập kho</a>
+        }
+    </div>
+}
+else
+{
+    <div class="restock-list">
+        @foreach (var phieu in Model)
+        {
+            var choDuyet = phieu.TrangThai == Nhom9_QuanLyVanPhongPham.Services.YeuCauNhapKhoService.ChoDuyet;
+            var daDuyet = phieu.TrangThai == Nhom9_QuanLyVanPhongPham.Services.YeuCauNhapKhoService.DaDuyet;
+            var badgeClass = choDuyet ? "is-warning" : (daDuyet ? "is-success" : "is-danger");
+            var badgeLabel = choDuyet ? "Chờ duyệt" : (daDuyet ? "Đã duyệt & nhập kho" : "Đã từ chối");
+            var tongSoLuong = phieu.ChiTiet.Sum(c => c.SoLuongNhap);
+
+            <article class="restock-card @(choDuyet ? "is-pending" : "")">
+                <header class="restock-card-head">
+                    <div class="restock-card-title">
+                        <strong class="admin-order-id">Phiếu #PN-@phieu.MaPhieu.ToString("D3")</strong>
+                        <span class="admin-badge @badgeClass"><span class="admin-badge-dot" aria-hidden="true"></span>@badgeLabel</span>
+                        <span class="admin-badge is-neutral">@phieu.ChiTiet.Count sản phẩm · +@tongSoLuong đơn vị</span>
+                    </div>
+                    <div class="restock-card-meta">
+                        Người gửi: <strong>@phieu.TenNguoiTao</strong> (@phieu.TenDangNhapTao) · @phieu.TaoLuc.ToString("dd/MM/yyyy HH:mm")
+                    </div>
+                </header>
+
+                <div class="restock-note-box">
+                    <strong><i class="bi bi-chat-left-quote-fill" aria-hidden="true"></i> Lý do / Ghi chú nhập hàng:</strong>
+                    @phieu.GhiChu
+                </div>
+
+                <div class="admin-table-wrap" style="border:0; border-radius:0; box-shadow:none;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã hàng</th>
+                                <th scope="col">Sản phẩm</th>
+                                <th scope="col" class="is-num">Tồn hiện tại</th>
+                                <th scope="col" class="is-num">SL đề xuất nhập</th>
+                                @if (choDuyet)
+                                {
+                                    <th scope="col" class="is-num">Tồn sau duyệt</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in phieu.ChiTiet)
+                            {
+                                var ton = tonHienTai.ContainsKey(item.MaSanPham) ? tonHienTai[item.MaSanPham] : item.TonKhiTao;
+                                <tr>
+                                    <td><span class="admin-order-id">#@item.MaSanPham</span></td>
+                                    <td>
+                                        <span class="admin-cell-primary">@item.TenSanPham</span>
+                                        <span class="admin-cell-sub">ĐVT: @item.DonViTinh</span>
+                                    </td>
+                                    <td class="is-num">@ton</td>
+                                    <td class="is-num"><strong style="color:var(--a-success);">+@item.SoLuongNhap</strong></td>
+                                    @if (choDuyet)
+                                    {
+                                        <td class="is-num"><strong>@(ton + item.SoLuongNhap)</strong></td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <footer class="restock-card-foot">
+                    @if (choDuyet && laAdmin)
+                    {
+                        using (Html.BeginForm("XacNhanDuyet", "KhoHang", new { id = phieu.MaPhieu }, FormMethod.Post,
+                            new { data_confirm = "Xác nhận duyệt phiếu #PN-" + phieu.MaPhieu.ToString("D3") + " và cộng tồn kho cho " + phieu.ChiTiet.Count + " sản phẩm?", data_confirm_label = "Duyệt & nhập kho", data_confirm_variant = "primary" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="admin-btn admin-btn-primary">
+                                <i class="bi bi-check2-circle" aria-hidden="true"></i><span>Duyệt &amp; Nhập kho ngay</span>
+                            </button>
+                        }
+                        using (Html.BeginForm("TuChoiPhieu", "KhoHang", new { id = phieu.MaPhieu }, FormMethod.Post, new { @class = "restock-reject-form" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="text" name="lyDo" maxlength="300" placeholder="Lý do từ chối (tùy chọn)…" aria-label="Lý do từ chối phiếu #PN-@phieu.MaPhieu.ToString("D3")" />
+                            <button type="submit" class="admin-btn admin-btn-danger-outline admin-btn-sm">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i><span>Từ chối</span>
+                            </button>
+                        }
+                    }
+                    else if (daDuyet)
+                    {
+                        <span class="restock-card-meta">
+                            <i class="bi bi-check-circle-fill" style="color:var(--a-success);" aria-hidden="true"></i>
+                            Đã duyệt bởi <strong>@phieu.TenNguoiDuyet</strong> lúc @(phieu.DuyetLuc.HasValue ? phieu.DuyetLuc.Value.ToString("dd/MM/yyyy HH:mm") : "")
+                        </span>
+                    }
+                    else if (!choDuyet)
+                    {
+                        <span class="restock-card-meta">
+                            <i class="bi bi-x-circle-fill" style="color:var(--a-danger);" aria-hidden="true"></i>
+                            Từ chối bởi <strong>@phieu.TenNguoiDuyet</strong> lúc @(phieu.DuyetLuc.HasValue ? phieu.DuyetLuc.Value.ToString("dd/MM/yyyy HH:mm") : "")
+                            @if (!string.IsNullOrWhiteSpace(phieu.LyDoTuChoi))
+                            {
+                                <span> · Lý do: <strong>@phieu.LyDoTuChoi</strong></span>
+                            }
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="restock-card-meta">
+                            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                            Đang chờ Quản trị viên phê duyệt…
+                        </span>
+                    }
+                </footer>
+            </article>
+        }
+    </div>
+}

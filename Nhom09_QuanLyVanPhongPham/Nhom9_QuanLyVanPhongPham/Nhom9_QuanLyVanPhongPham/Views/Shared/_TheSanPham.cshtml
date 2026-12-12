@@ -1,0 +1,166 @@
+@model MatHang
+@{
+    var anhMinhHoa = string.IsNullOrWhiteSpace(Model.HinhAnh) || Model.HinhAnh == "~/Content/Images/van-phong-pham.svg";
+    var maThemGio = Model.MaBienTheMacDinh ?? Model.MaSanPham;
+    var chiTietUrl = Url.Action("ChiTiet", "SanPham", new { id = Model.MaSanPham });
+    var thuongHieu = (Model.ThuongHieu ?? "").Trim();
+
+    string cauCamKet;
+    if (Model.SoLuongTon <= 0)
+    {
+        cauCamKet = "Sắp về thêm hàng · Theo dõi ngay";
+    }
+    else if (Model.PhanTramGiam > 0)
+    {
+        cauCamKet = "Tiết kiệm " + Model.PhanTramGiam + "% · Giao nhanh toàn quốc";
+    }
+    else if (Model.LaSanPhamMoi)
+    {
+        cauCamKet = "Hàng mới về · Đổi trả dễ dàng 7 ngày";
+    }
+    else
+    {
+        var danhSachCamKet = new[]
+        {
+            "Giao nhanh COD · Kiểm tra khi nhận",
+            "Được yêu thích · Đổi trả 7 ngày",
+            "Đóng gói cẩn thận · Giao hàng toàn quốc",
+            "Chất lượng tuyển chọn · Giá tốt mỗi ngày"
+        };
+        cauCamKet = danhSachCamKet[Math.Abs(Model.MaSanPham) % danhSachCamKet.Length];
+    }
+}
+<article class="product-card pcard" data-reveal>
+    <div class="pcard-media">
+        <a class="product-image pcard-img-link" aria-label="@Model.TenSanPham" href="@chiTietUrl">
+            @if (anhMinhHoa)
+            {
+                @Html.Partial("_AnhDanhMuc", Model.MaLoai)
+            }
+            else
+            {
+                <img src="@Url.Content(Model.HinhAnh)" alt="@Model.TenSanPham" loading="lazy" decoding="async" />
+            }
+        </a>
+
+        @if ((Model.SoLuongTon > 0 && Model.PhanTramGiam > 0) || Model.LaSanPhamMoi)
+        {
+            <span class="product-badges pcard-badges">
+                @if (Model.SoLuongTon > 0 && Model.PhanTramGiam > 0)
+                {
+                    <span class="market-discount">-@Model.PhanTramGiam%</span>
+                }
+                @if (Model.LaSanPhamMoi)
+                {
+                    <span class="product-badge-new">Mới</span>
+                }
+            </span>
+        }
+
+        <div class="pcard-fav">
+            @Html.Partial("_NutYeuThich", Model.MaSanPham)
+        </div>
+
+        @if (Model.CoTuyChon && Model.SoTuyChon > 1 && Model.SoLuongTon > 0)
+        {
+            <span class="pcard-variant-pill" title="Có nhiều phân loại hàng">
+                <i class="bi bi-layers" aria-hidden="true"></i> @Model.SoTuyChon phân loại
+            </span>
+        }
+        else if (Model.SoLuongTon <= 0)
+        {
+            <span class="pcard-soldout-pill">Tạm hết hàng</span>
+        }
+    </div>
+
+    <div class="product-info pcard-body">
+        <div class="pcard-meta-top">
+            @if (!string.IsNullOrEmpty(thuongHieu))
+            {
+                <span class="pcard-brand">@thuongHieu</span>
+            }
+            @if (Model.ConItHang)
+            {
+                <span class="pcard-lowstock">Sắp hết</span>
+            }
+        </div>
+
+        <h3 class="pcard-title">
+            <a href="@chiTietUrl" title="@Model.TenSanPham">@Model.TenSanPham</a>
+        </h3>
+
+        <div class="pcard-submeta">
+            @if (Model.SoLuotDanhGia > 0 && Model.DiemDanhGia.HasValue)
+            {
+                var nuaSao = (int)Math.Round(Model.DiemDanhGia.Value * 2, MidpointRounding.AwayFromZero);
+                <div class="product-rating" role="img" aria-label="Đánh giá @Model.DiemDanhGia.Value.ToString("0.#") trên 5 sao từ @Model.SoLuotDanhGia lượt">
+                    <span class="rating-stars" aria-hidden="true">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            if (nuaSao >= i * 2) { <i class="bi bi-star-fill"></i> }
+                            else if (nuaSao == i * 2 - 1) { <i class="bi bi-star-half"></i> }
+                            else { <i class="bi bi-star"></i> }
+                        }
+                    </span>
+                    <strong>@Model.DiemDanhGia.Value.ToString("0.#")</strong>
+                    <span>(@Model.SoLuotDanhGia)</span>
+                </div>
+            }
+            else
+            {
+                <span class="pcard-unit-tag">
+                    <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> @cauCamKet
+                </span>
+            }
+        </div>
+
+        <div class="product-price pcard-price">
+            @if (Model.SoLuongTon > 0)
+            {
+                <div class="pcard-price-main">
+                    @if (Model.CoTuyChon)
+                    {
+                        <span class="pcard-price-from">Từ</span>
+                    }
+                    <strong>@Model.GiaBan.ToString("#,0.##") đ</strong>
+                    <span class="pcard-price-unit">/ @Model.DonViTinh</span>
+                </div>
+                if (Model.GiaBan < Model.DonGia)
+                {
+                    <del class="pcard-price-old">@Model.DonGia.ToString("#,0.##") đ</del>
+                }
+            }
+            else
+            {
+                <span class="pcard-price-out">Hết hàng</span>
+            }
+        </div>
+
+        <div class="product-actions pcard-actions">
+            <a class="pcard-btn-view" href="@chiTietUrl" aria-label="Xem sản phẩm @Model.TenSanPham">
+                Xem sản phẩm
+            </a>
+            @if (Model.SoLuongTon > 0)
+            {
+                using (Html.BeginForm("Them", "GioHang", FormMethod.Post, new { @class = "pcard-cart-form", data_add_cart = "true" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="maSanPham" value="@maThemGio" />
+                    <input type="hidden" name="soLuong" value="1" />
+                    <button class="pcard-btn-cart" type="submit"
+                            title="@(Model.CoTuyChon && !string.IsNullOrEmpty(Model.TenTuyChonMacDinh) ? "Thêm phân loại " + Model.TenTuyChonMacDinh + " vào giỏ" : "Thêm vào giỏ hàng")">
+                        <i class="bi bi-cart-plus" aria-hidden="true"></i>
+                        <span>Thêm vào giỏ</span>
+                    </button>
+                }
+            }
+            else
+            {
+                <button class="pcard-btn-disabled" type="button" disabled aria-disabled="true">
+                    <i class="bi bi-cart-x" aria-hidden="true"></i>
+                    <span>Thêm giỏ hàng</span>
+                </button>
+            }
+        </div>
+    </div>
+</article>

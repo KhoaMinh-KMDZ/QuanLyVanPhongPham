@@ -1,0 +1,314 @@
+﻿@using Nhom9_QuanLyVanPhongPham.Services
+@model ThongTinDatHang
+@{
+    ViewBag.Title = "Xác nhận đặt hàng";
+    var stt = 0;
+    var vouchers = (ViewBag.MaGiamGiaKhaDung as IReadOnlyList<VoucherKhaDung>) ?? new List<VoucherKhaDung>();
+    var tienSauMa = Math.Max(0m, Model.Gio.TongTien - Model.TienGiamTheoMa);
+    var mocMienPhiShip = DonHangService.MienPhiTu;
+    var thieuDeMienShip = Math.Max(0m, mocMienPhiShip - tienSauMa);
+    var mienPhiShip = Model.PhiVanChuyen == 0m;
+    var daApDungMa = !string.IsNullOrWhiteSpace(Model.MaGiamGia) && Model.TienGiamTheoMa > 0;
+    var ngayNhanDuKien = Model.NgayGiaoDuKien ?? Model.NgayDatDuKien.AddDays(3);
+}
+
+<p class="crumbs">
+    <a href="@Url.Action("Index", "GioHang")"><i class="bi bi-arrow-left" aria-hidden="true"></i> Quay về giỏ hàng</a>
+</p>
+
+<header class="checkout-head">
+    <h1>Xác nhận đặt hàng</h1>
+    @Html.Partial("_CacBuoc", 2)
+</header>
+
+<div class="checkout-shell">
+    @using (Html.BeginForm("DatHang", "DonHang", FormMethod.Post, new { @class = "checkout-form-col", id = "checkout-form" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(model => model.MaXacNhan)
+
+        if (!ViewData.ModelState.IsValid)
+        {
+            <div class="checkout-validation-box">
+                @Html.ValidationSummary(true)
+            </div>
+        }
+
+        <section class="checkout-card">
+            <div class="checkout-card-head">
+                <span class="checkout-card-icon"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Thông tin nhận hàng</h2>
+                    <p>Các trường có dấu <span class="req-star">*</span> là bắt buộc để giao hàng chính xác.</p>
+                </div>
+            </div>
+
+            <div class="checkout-grid-2">
+                <div class="field">
+                    <label for="TenNguoiNhan">Tên người nhận <span class="req-star">*</span></label>
+                    @Html.TextBoxFor(model => model.TenNguoiNhan, new { autocomplete = "name", maxlength = "100", required = "required", placeholder = "Ví dụ: Nguyễn Văn A" })
+                    @Html.ValidationMessageFor(model => model.TenNguoiNhan)
+                </div>
+                <div class="field">
+                    <label for="SoDienThoaiNhan">Số điện thoại <span class="req-star">*</span></label>
+                    @Html.TextBoxFor(model => model.SoDienThoaiNhan, new { type = "tel", autocomplete = "tel", maxlength = "15", required = "required", placeholder = "Ví dụ: 0912345678" })
+                    @Html.ValidationMessageFor(model => model.SoDienThoaiNhan)
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="DiaChiNhan">Địa chỉ giao hàng <span class="req-star">*</span></label>
+                @Html.TextBoxFor(model => model.DiaChiNhan, new { autocomplete = "shipping street-address", maxlength = "255", required = "required", placeholder = "Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố" })
+                @Html.ValidationMessageFor(model => model.DiaChiNhan)
+            </div>
+
+            <div class="field">
+                <label for="GhiChu">Ghi chú giao hàng <small class="opt-tag">(tùy chọn)</small></label>
+                @Html.TextAreaFor(model => model.GhiChu, new { maxlength = "500", rows = "2", placeholder = "Ví dụ: Giao giờ hành chính, gọi trước khi giao…" })
+                @Html.ValidationMessageFor(model => model.GhiChu)
+            </div>
+        </section>
+
+        <section class="checkout-card voucher-section">
+            <input type="hidden" id="MaGiamGia" name="MaGiamGia" value="@Model.MaGiamGia" />
+
+            <div class="voucher-shopee-row">
+                <div class="voucher-shopee-left">
+                    <span class="checkout-card-icon is-orange"><i class="bi bi-ticket-perforated-fill" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Voucher Góc Văn Phòng</h2>
+                        <p>Áp dụng mã miễn phí vận chuyển &amp; mã giảm giá đơn hàng</p>
+                    </div>
+                </div>
+                <button type="button" class="voucher-picker-trigger" data-open-voucher-modal>
+                    <span>@(daApDungMa ? "Đổi Voucher" : "Chọn hoặc nhập mã")</span>
+                    @if (vouchers.Count > 0)
+                    {
+                        <em class="voucher-count-pill">@vouchers.Count</em>
+                    }
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            @Html.ValidationMessageFor(m => m.MaGiamGia)
+
+            <div class="voucher-unified-box @(daApDungMa || mienPhiShip ? "has-active" : "")">
+                @if (daApDungMa || mienPhiShip)
+                {
+                    <div class="voucher-unified-chips">
+                        @if (mienPhiShip)
+                        {
+                            <div class="voucher-chip is-ship">
+                                <span class="voucher-chip-icon"><i class="bi bi-truck" aria-hidden="true"></i></span>
+                                <span class="voucher-chip-body">
+                                    <strong>Miễn phí vận chuyển</strong>
+                                    <small>Giảm @DonHangService.PhiTieuChuan.ToString("#,0.##") đ phí giao hàng</small>
+                                </span>
+                                <span class="voucher-chip-tag">Đã áp dụng</span>
+                            </div>
+                        }
+                        @if (daApDungMa)
+                        {
+                            <div class="voucher-chip is-discount">
+                                <span class="voucher-chip-icon"><i class="bi bi-percent" aria-hidden="true"></i></span>
+                                <span class="voucher-chip-body">
+                                    <strong>Mã @Model.MaGiamGia.Trim().ToUpperInvariant()</strong>
+                                    <small>Giảm ngay @Model.TienGiamTheoMa.ToString("#,0.##") đ vào đơn hàng</small>
+                                </span>
+                                <button type="button" class="voucher-chip-remove" data-remove-voucher title="Bỏ mã giảm giá" aria-label="Bỏ mã giảm giá">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="voucher-unified-empty">
+                        <i class="bi bi-ticket-detailed" aria-hidden="true"></i>
+                        <span>Chưa áp dụng ưu đãi nào. Bấm <strong>Chọn hoặc nhập mã</strong> để xem các voucher hiện có.</span>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="checkout-card checkout-payment-card">
+            <div class="checkout-card-head">
+                <span class="checkout-card-icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Phương thức thanh toán</h2>
+                    <p>Thanh toán trực tiếp bằng tiền mặt khi nhận hàng (COD). Bạn được kiểm tra gói hàng trước khi thanh toán.</p>
+                </div>
+                <span class="payment-cod-badge"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> COD</span>
+            </div>
+        </section>
+
+        <div class="checkout-submit-mobile">
+            <button class="button detail-cta-primary checkout-confirm-btn" type="submit">
+                <i class="bi bi-bag-check-fill" aria-hidden="true"></i>
+                <span>Xác nhận đặt hàng · @Model.TongThanhToan.ToString("#,0.##") đ</span>
+            </button>
+        </div>
+    }
+
+    <aside class="order-summary-card checkout-summary-col">
+        <h2>Đơn hàng của bạn <small>(@Model.Gio.TongSoLuong sản phẩm)</small></h2>
+        <div class="checkout-dates-box">
+            <p class="checkout-date-meta"><i class="bi bi-calendar3" aria-hidden="true"></i> Ngày đặt: <strong>@Model.NgayDatDuKien.ToString("dd/MM/yyyy")</strong></p>
+            <p class="checkout-date-meta is-eta"><i class="bi bi-truck" aria-hidden="true"></i> Ngày nhận dự kiến: <strong>@ngayNhanDuKien.ToString("dd/MM/yyyy")</strong></p>
+        </div>
+
+        <ol class="tom-tat-san-pham checkout-items-list">
+            @foreach (var dong in Model.Gio.Dong)
+            {
+                <li class="tom-tat-dong">
+                    <span class="line-number" aria-hidden="true">@(++stt).</span>
+                    @Html.Partial("_AnhSanPhamNho", new AnhSanPhamNho(dong.MatHang.HinhAnh, dong.MatHang.MaLoai))
+                    <div class="checkout-item-info">
+                        <strong>@dong.MatHang.TenSanPham</strong>
+                        @if (dong.MatHang.TenTuyChon != null)
+                        {
+                            <span class="checkout-item-var">@MoTaSanPhamHelper.ChuanHoaTenPhanLoai(dong.MatHang.TenSanPham, dong.MatHang.TenTuyChon)</span>
+                        }
+                        <small>@dong.SoLuong @dong.MatHang.DonViTinh × @dong.MatHang.GiaBan.ToString("#,0.##") đ</small>
+                    </div>
+                    <strong class="tom-tat-gia">@dong.ThanhTien.ToString("#,0.##") đ</strong>
+                </li>
+            }
+        </ol>
+
+        <hr />
+
+        <div class="order-summary-row">
+            <span>Tạm tính (@Model.Gio.TongSoLuong món)</span>
+            <strong>@Model.Gio.TongTien.ToString("#,0.##") đ</strong>
+        </div>
+
+        @if (Model.TienGiamTheoMa > 0)
+        {
+            <div class="order-summary-row is-discount">
+                <span>Mã giảm giá (@Model.MaGiamGia.Trim().ToUpperInvariant())</span>
+                <strong>−@Model.TienGiamTheoMa.ToString("#,0.##") đ</strong>
+            </div>
+        }
+
+        <div class="order-summary-row">
+            <span>Phí vận chuyển</span>
+            <strong class="@(Model.PhiVanChuyen == 0m ? "is-free" : "")">
+                @(Model.PhiVanChuyen == 0m ? "Miễn phí" : Model.PhiVanChuyen.ToString("#,0.##") + " đ")
+            </strong>
+        </div>
+
+        <hr />
+
+        <div class="order-summary-row is-grand">
+            <span>Tổng thanh toán</span>
+            <strong>@Model.TongThanhToan.ToString("#,0.##") đ</strong>
+        </div>
+        <small class="order-summary-vat">Đã bao gồm VAT (nếu có) · Thanh toán khi nhận hàng</small>
+
+        <button class="button detail-cta-primary order-summary-cta checkout-confirm-btn" type="submit" form="checkout-form">
+            <i class="bi bi-bag-check-fill" aria-hidden="true"></i>
+            <span>Xác nhận đặt hàng</span>
+        </button>
+
+        <p class="order-summary-secure">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            <span>Đơn hàng được giữ giá &amp; đóng gói cẩn thận</span>
+        </p>
+    </aside>
+</div>
+
+<dialog class="voucher-modal" id="voucher-modal" aria-labelledby="voucher-modal-title">
+    <div class="voucher-modal-head">
+        <h2 id="voucher-modal-title"><i class="bi bi-ticket-perforated-fill" aria-hidden="true"></i> Chọn Voucher Góc Văn Phòng</h2>
+        <button type="button" class="voucher-modal-close" data-close-voucher-modal aria-label="Đóng">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="voucher-modal-manual">
+        <input type="text" maxlength="32" placeholder="Nhập mã voucher tại đây…" data-modal-voucher-input />
+        <button type="button" class="button" data-modal-apply-manual>Áp dụng</button>
+    </div>
+
+    <div class="voucher-modal-body">
+        <div class="voucher-modal-group">
+            <h3><i class="bi bi-truck" aria-hidden="true"></i> Mã miễn phí vận chuyển</h3>
+            <div class="voucher-ticket is-shipping @(thieuDeMienShip == 0m ? "is-applied" : "")">
+                <div class="voucher-ticket-stub">
+                    <i class="bi bi-truck" aria-hidden="true"></i>
+                    <span>FREESHIP</span>
+                </div>
+                <div class="voucher-ticket-main">
+                    <strong>Miễn phí vận chuyển (giảm 25.000 đ)</strong>
+                    <p>Áp dụng tự động cho đơn hàng có tiền hàng sau giảm từ @mocMienPhiShip.ToString("#,0.##") đ.</p>
+                    @if (thieuDeMienShip == 0m)
+                    {
+                        <span class="voucher-status-ok"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Đủ điều kiện · Đã tự động áp dụng</span>
+                    }
+                    else
+                    {
+                        <span class="voucher-status-need">Cần thêm @thieuDeMienShip.ToString("#,0.##") đ để đạt ưu đãi miễn phí vận chuyển</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="voucher-modal-group">
+            <h3><i class="bi bi-percent" aria-hidden="true"></i> Mã giảm giá đơn hàng</h3>
+            @if (vouchers.Count == 0)
+            {
+                <p class="voucher-empty-note">Hiện chưa có mã giảm giá nào khả dụng cho tài khoản của bạn.</p>
+            }
+            else
+            {
+                <div class="voucher-ticket-list">
+                    @foreach (var v in vouchers)
+                    {
+                        var nhanGiam = v.PhanTram.HasValue ? ("GIẢM " + v.PhanTram.Value.ToString("0.##") + "%") : ("GIẢM " + (v.SoTien ?? 0m).ToString("#,0") + "đ");
+                        <div class="voucher-ticket @(v.DangApDung ? "is-applied" : "") @(!v.DuDieuKien ? "is-locked" : "")">
+                            <div class="voucher-ticket-stub">
+                                <span>@nhanGiam</span>
+                                <small>@v.Ma</small>
+                            </div>
+                            <div class="voucher-ticket-main">
+                                <div class="voucher-ticket-top">
+                                    <strong>Mã @v.Ma</strong>
+                                    <span class="voucher-quota">Còn @v.LuotConLai lượt</span>
+                                </div>
+                                <p>Đơn tối thiểu @v.DonToiThieu.ToString("#,0.##") đ · HSD: @v.HetHan.ToString("dd/MM/yyyy")</p>
+                                @if (v.DuDieuKien)
+                                {
+                                    <span class="voucher-status-ok">Tiết kiệm ngay @v.SoTienGiamDuKien.ToString("#,0.##") đ</span>
+                                }
+                                else
+                                {
+                                    <span class="voucher-status-need">Mua thêm @v.ThieuBaoNhieu.ToString("#,0.##") đ để áp dụng mã này</span>
+                                }
+                            </div>
+                            <div class="voucher-ticket-action">
+                                @if (v.DangApDung)
+                                {
+                                    <button type="button" class="voucher-act-btn is-remove" data-remove-voucher>Bỏ chọn</button>
+                                }
+                                else if (v.DuDieuKien)
+                                {
+                                    <button type="button" class="voucher-act-btn is-apply" data-pick-voucher="@v.Ma">Áp dụng</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="voucher-act-btn is-disabled" disabled>Chưa đủ ĐK</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="voucher-modal-foot">
+        <button type="button" class="button secondary" data-close-voucher-modal>Đóng</button>
+    </div>
+</dialog>

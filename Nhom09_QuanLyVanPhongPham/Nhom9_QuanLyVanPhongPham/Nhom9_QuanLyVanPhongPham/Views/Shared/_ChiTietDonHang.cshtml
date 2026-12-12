@@ -1,0 +1,135 @@
+﻿@model DonHang
+@{
+    var luong = new[] { TrangThaiDonHang.ChoXacNhan, TrangThaiDonHang.DaXacNhan, TrangThaiDonHang.DangGiao, TrangThaiDonHang.HoanThanh };
+    var cacBuoc = Model.TrangThai == TrangThaiDonHang.DaHuy
+        ? luong.Where(buoc => Model.LichSu != null && Model.LichSu.Any(row => row.TrangThai == buoc)).Concat(new[] { TrangThaiDonHang.DaHuy }).ToArray()
+        : luong;
+    var viTriHienTai = Array.IndexOf(cacBuoc, Model.TrangThai);
+    var laTrangKhach = ViewData["LaTrangKhach"] is bool && (bool)ViewData["LaTrangKhach"];
+    var ngayNhanDuKien = Model.NgayGiaoDuKien ?? Model.NgayDat.Date.AddDays(3);
+
+    Func<TaiKhoan, string> tenVaiTro = tk =>
+    {
+        if (tk == null) return "Hệ thống";
+        if (tk.VaiTro) return "Quản trị viên";
+        if (tk.LaNhanVien) return "Nhân viên";
+        return "Khách hàng";
+    };
+}
+<div class="details-grid order-info">
+    <section class="panel">
+        <h2>Thông tin đơn</h2>
+        <dl>
+            <dt>Trạng thái</dt><dd><span class="status status-@Model.TrangThai">@TrangThaiDonHang.HienThi(Model.TrangThai)</span></dd>
+            <dt>Ngày đặt</dt><dd>@Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</dd>
+            <dt>Ngày nhận dự kiến</dt><dd><strong>@ngayNhanDuKien.ToString("dd/MM/yyyy")</strong></dd>
+            @if (Model.NgayHoanThanh.HasValue)
+            {
+                <dt>Hoàn thành</dt><dd>@Model.NgayHoanThanh.Value.ToString("dd/MM/yyyy HH:mm")</dd>
+            }
+            <dt>Thanh toán</dt><dd>Khi nhận hàng (COD)</dd>
+        </dl>
+    </section>
+    <section class="panel">
+        <h2>Thông tin giao hàng</h2>
+        <dl>
+            <dt>Người nhận</dt><dd>@Model.TenNguoiNhan</dd>
+            <dt>Điện thoại</dt><dd>@Model.SoDienThoaiNhan</dd>
+            <dt>Địa chỉ</dt><dd>@Model.DiaChiNhan</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
+            {
+                <dt>Ghi chú</dt><dd>@Model.GhiChu</dd>
+            }
+        </dl>
+    </section>
+</div>
+
+<h2 class="section-title">Sản phẩm trong đơn</h2>
+@Html.Partial("_SanPhamTrongDon", Model)
+
+<section class="panel order-progress-panel">
+    <h2>Tiến độ đơn hàng</h2>
+    <div class="order-progress-row">
+        <ol class="order-step-track" aria-label="Các bước xử lý đơn hàng">
+            @for (var i = 0; i < cacBuoc.Length; i++)
+            {
+                var buoc = cacBuoc[i];
+                var daQua = viTriHienTai >= 0 && i < viTriHienTai;
+                var hienTai = buoc == Model.TrangThai;
+                var laHuy = buoc == TrangThaiDonHang.DaHuy;
+                <li class="order-step-item @(daQua ? "is-done" : "") @(hienTai ? "is-current" : "") @(laHuy ? "is-cancelled" : "")"
+                    aria-current="@(hienTai ? "step" : null)">
+                    <span class="order-step-dot" aria-hidden="true">
+                        @if (laHuy) { <i class="bi bi-x-lg"></i> }
+                        else if (daQua || (hienTai && buoc == TrangThaiDonHang.HoanThanh)) { <i class="bi bi-check-lg"></i> }
+                        else { @(i + 1) }
+                    </span>
+                    <span class="order-step-name">@TrangThaiDonHang.HienThi(buoc)</span>
+                </li>
+            }
+        </ol>
+
+        @if (laTrangKhach)
+        {
+            <div class="order-progress-actions">
+                @using (Html.BeginForm("MuaLai", "DonHang", new { id = Model.MaDonHang }, FormMethod.Post, new { @class = "order-inline-action" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button class="order-btn-reorder" type="submit">
+                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                        <span>Mua lại</span>
+                    </button>
+                }
+                @if (Model.TrangThai == TrangThaiDonHang.ChoXacNhan)
+                {
+                    <button class="order-btn-cancel" type="button" data-open-cancel-modal>
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Hủy đơn</span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@if (Model.LichSu != null && Model.LichSu.Count > 0)
+{
+    <section class="panel order-history-panel">
+        <h2>Lịch sử trạng thái</h2>
+        <ol class="order-history-list" aria-label="Các bước đã ghi nhận">
+            @foreach (var moc in Model.LichSu.OrderBy(row => row.ThoiDiem).ThenBy(row => row.MaLichSu))
+            {
+                var nguoi = moc.NguoiThucHien;
+                var laShopThaoTac = laTrangKhach && (nguoi == null || nguoi.VaiTro || nguoi.LaNhanVien);
+                var vaiTro = laShopThaoTac ? "Cửa hàng" : tenVaiTro(nguoi);
+                var cssRole = laShopThaoTac ? "is-shop"
+                    : (nguoi != null && nguoi.VaiTro ? "is-admin" : (nguoi != null && nguoi.LaNhanVien ? "is-staff" : "is-customer"));
+                <li class="order-history-item">
+                    <div class="order-history-top">
+                        <strong class="status status-@moc.TrangThai">@TrangThaiDonHang.HienThi(moc.TrangThai)</strong>
+                        <span class="order-history-time"><i class="bi bi-clock" aria-hidden="true"></i> @moc.ThoiDiem.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <div class="order-history-actor">
+                        @if (laShopThaoTac)
+                        {
+                            <span class="actor-role-pill is-shop"><i class="bi bi-shop" aria-hidden="true"></i> Góc Văn Phòng</span>
+                        }
+                        else
+                        {
+                            <span class="actor-role-pill @cssRole">@vaiTro</span>
+                            <strong class="actor-name">@(nguoi != null ? nguoi.HoTen : "Hệ thống")</strong>
+                            if (nguoi != null && !string.IsNullOrWhiteSpace(nguoi.SoDienThoai))
+                            {
+                                <span class="actor-phone"><i class="bi bi-telephone" aria-hidden="true"></i> @nguoi.SoDienThoai</span>
+                            }
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(moc.LyDo))
+                    {
+                        <p class="order-history-reason">Lý do hủy: @moc.LyDo</p>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+}

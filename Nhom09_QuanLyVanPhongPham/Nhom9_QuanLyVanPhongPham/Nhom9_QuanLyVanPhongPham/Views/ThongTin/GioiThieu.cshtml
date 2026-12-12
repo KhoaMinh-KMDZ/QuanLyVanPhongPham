@@ -1,0 +1,97 @@
+@{
+    ViewBag.Title = "Giới thiệu";
+}
+
+<article class="info-page">
+    <section class="info-hero">
+        <span class="info-kicker"><i class="bi bi-stars" aria-hidden="true"></i> Về chúng tôi</span>
+        <h1>Góc Văn Phòng — <em>Gọn gàng góc làm việc, khơi nguồn cảm hứng</em></h1>
+        <p class="info-lead">
+            Chúng tôi tin rằng một chiếc bút êm tay, cuốn sổ mở phẳng đẹp mắt và bàn làm việc ngăn nắp sẽ giúp mỗi ngày học tập,
+            làm việc trở nên nhẹ nhàng và hiệu quả hơn.
+        </p>
+        <div class="info-hero-actions">
+            <a class="button" href="@Url.Action("Index", "SanPham")">
+                <i class="bi bi-bag-check" aria-hidden="true"></i> Khám phá sản phẩm
+            </a>
+            <a class="button secondary" href="@Url.Action("LienHe", "ThongTin")">
+                <i class="bi bi-telephone" aria-hidden="true"></i> Liên hệ tư vấn
+            </a>
+        </div>
+    </section>
+
+    <section class="info-stats" aria-label="Điểm nổi bật">
+        <div class="info-stat-card">
+            <strong>85+</strong>
+            <span>Dòng sản phẩm tuyển chọn</span>
+        </div>
+        <div class="info-stat-card">
+            <strong>100%</strong>
+            <span>Hàng chính hãng, rõ nguồn gốc</span>
+        </div>
+        <div class="info-stat-card">
+            <strong>7 ngày</strong>
+            <span>Hỗ trợ đổi trả linh hoạt</span>
+        </div>
+        <div class="info-stat-card">
+            <strong>COD</strong>
+            <span>Đồng kiểm trước khi thanh toán</span>
+        </div>
+    </section>
+
+    <section class="info-story-grid">
+        <div class="info-card">
+            <span class="info-section-tag">Câu chuyện thương hiệu</span>
+            <h2>Đồng hành cùng sinh viên &amp; dân văn phòng hiện đại</h2>
+            <p>
+                Khởi nguồn từ nhu cầu tìm kiếm những món văn phòng phẩm bền đẹp, giá niêm yết rõ ràng ngay tại khu vực
+                <strong>140 Lê Trọng Tấn, Tân Phú, TP.HCM</strong>, <strong>Góc Văn Phòng</strong> xây dựng không gian mua sắm trực tuyến
+                tiện lợi — nơi bạn có thể chọn đủ bộ đồ dùng chỉ trong vài phút.
+            </p>
+            <p class="mb-0">
+                Mỗi sản phẩm từ bút bi, bút gel, sổ tay lò xo, giấy in cho đến bấm kim, bìa hồ sơ đều được chọn lọc kỹ về chất lượng giấy,
+                độ đều mực và tính thẩm mỹ để phù hợp cho cả ghi chép hằng ngày lẫn trang bị đồng bộ cho văn phòng, lớp học.
+            </p>
+        </div>
+
+        <div class="info-card info-highlight-card">
+            <span class="info-section-tag">Nhóm hàng chủ lực</span>
+            <h2>Đầy đủ cho mọi nhu cầu học tập &amp; công việc</h2>
+            <ul class="info-check-list">
+                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Bút viết các loại:</strong> bút bi, bút gel, bút chì bấm, bút dạ quang, bút lông kim đi nét.</span></li>
+                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Vở, sổ &amp; giấy:</strong> tập học sinh, sổ kế hoạch, giấy note, giấy in A4/A5, giấy decal.</span></li>
+                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Dụng cụ văn phòng &amp; lưu trữ:</strong> bấm kim, kẹp giấy, kéo, bìa còng, khay tài liệu.</span></li>
+                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Thiết bị bảng &amp; mỹ thuật:</strong> bảng trắng từ tính, bảng ghim nỉ, màu vẽ, bộ thước kỹ thuật.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="info-values">
+        <div class="info-section-head">
+            <span class="info-section-tag">Cam kết dịch vụ</span>
+            <h2>4 lý do khách hàng luôn an tâm chọn Góc Văn Phòng</h2>
+        </div>
+        <div class="info-values-grid">
+            <div class="info-value-item">
+                <span class="info-icon-circle"><i class="bi bi-patch-check-fill" aria-hidden="true"></i></span>
+                <h3>Chính hãng &amp; minh bạch</h3>
+                <p>Giá bán và phân loại hiển thị công khai, rõ ràng đơn vị tính giúp bạn dễ so sánh và dự trù chi phí.</p>
+            </div>
+            <div class="info-value-item">
+                <span class="info-icon-circle"><i class="bi bi-box-seam-fill" aria-hidden="true"></i></span>
+                <h3>Đóng gói chống sốc kỹ</h3>
+                <p>Sổ vở, giấy in và bút viết luôn được bọc lót cẩn thận để hạn chế quăn góc, gãy ngòi khi vận chuyển.</p>
+            </div>
+            <div class="info-value-item">
+                <span class="info-icon-circle"><i class="bi bi-truck" aria-hidden="true"></i></span>
+                <h3>Giao nhanh &amp; dễ theo dõi</h3>
+                <p>Cập nhật chi tiết từng mốc tiến độ đơn hàng và hỗ trợ miễn phí vận chuyển cho đơn từ 300.000 đ.</p>
+            </div>
+            <div class="info-value-item">
+                <span class="info-icon-circle"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i></span>
+                <h3>Tư vấn trực tiếp tận tâm</h3>
+                <p>Nhân viên sẵn sàng hỗ trợ qua khung chat trực tuyến hoặc hotline trong suốt giờ làm việc.</p>
+            </div>
+        </div>
+    </section>
+</article>

@@ -1,0 +1,92 @@
+@model TongHopDonHang
+@{
+    ViewBag.Title = "Tổng hợp đơn hàng";
+    var cachGomNhom = new SelectList(new[] {
+        new { Ma = "san-pham", Ten = "Theo sản phẩm" },
+        new { Ma = "loai", Ten = "Theo danh mục" },
+        new { Ma = "don", Ten = "Theo đơn hàng" }
+    }, "Ma", "Ten", Model.CachGomNhom);
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "QuanLyDonHang", new { trangThai = Model.TrangThai })">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quản lý đơn hàng</span>
+            </a>
+        </p>
+        <h1>Tổng hợp hàng theo đơn</h1>
+        <p class="admin-page-sub">Gom nhóm số lượng hàng cần chuẩn bị theo sản phẩm, danh mục hoặc từng đơn.</p>
+    </div>
+</div>
+
+<div class="admin-toolbar-card">
+    @using (Html.BeginForm("TongHop", "QuanLyDonHang", FormMethod.Get, new { @class = "admin-toolbar-row" }))
+    {
+        <div class="admin-filter-field">
+            <label for="cachGomNhom">Gom nhóm</label>
+            @Html.DropDownList("cachGomNhom", cachGomNhom)
+        </div>
+        <div class="admin-filter-field">
+            <label for="trangThai">Trạng thái đơn</label>
+            @Html.DropDownList("trangThai", new SelectList(TrangThaiDonHang.Ten.Where(kv => kv.Key != TrangThaiDonHang.DaXacNhan), "Key", "Value", Model.TrangThai), "Tất cả trạng thái")
+        </div>
+        <button class="admin-btn admin-btn-primary" type="submit">
+            <i class="bi bi-funnel" aria-hidden="true"></i><span>Xem tổng hợp</span>
+        </button>
+    }
+</div>
+
+@if (Model.Dong.Count == 0)
+{
+    <div class="admin-empty">
+        <i class="bi bi-clipboard-data" aria-hidden="true"></i>
+        <h3>Chưa có dữ liệu tổng hợp</h3>
+        <p>Thử đổi trạng thái đơn hàng để xem số lượng hàng hóa cần chuẩn bị.</p>
+    </div>
+}
+else
+{
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Mã</th>
+                    <th scope="col">Tên</th>
+                    <th scope="col" class="is-num">Số đơn</th>
+                    <th scope="col" class="is-num">Tổng số lượng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var dong in Model.Dong)
+                {
+                    <tr>
+                        <td>
+                            @if (Model.CachGomNhom == "don")
+                            {
+                                <a class="admin-order-id" href="@Url.Action("ChiTiet", "QuanLyDonHang", new { id = dong.Ma })">#@dong.Ma</a>
+                            }
+                            else
+                            {
+                                <span>#@dong.Ma</span>
+                            }
+                        </td>
+                        <td class="admin-cell-primary">@dong.Ten</td>
+                        <td class="is-num">@dong.SoDon</td>
+                        <td class="is-num"><strong>@dong.TongSoLuong</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @Html.Partial("_AdminPhanTrang", new PhanTrangQuanTri
+    {
+        TrangHienTai = Model.Trang,
+        TongTrang = Model.SoTrang,
+        TongMuc = Model.TongDong,
+        KichThuocTrang = Model.KichThuocTrang,
+        DonVi = "dòng",
+        TaoLienKet = tr => Url.Action("TongHop", "QuanLyDonHang", new { Model.CachGomNhom, Model.TrangThai, trang = tr })
+    })
+}

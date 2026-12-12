@@ -1,0 +1,18 @@
+﻿@model DonHang
+@{ ViewBag.Title = "Đặt hàng thành công"; }
+<div class="success-banner" data-order-success>
+    <div class="success-check" aria-hidden="true">✓</div>
+    <h1>Đặt hàng thành công</h1>
+</div>
+@Html.Partial("_CacBuoc", 3)
+<section class="panel">
+    <h2>Đơn hàng #@Model.MaDonHang</h2>
+    <p>Ngày đặt: <strong>@Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</strong></p>
+    <p>Ngày nhận dự kiến: <strong>@((Model.NgayGiaoDuKien ?? Model.NgayDat.Date.AddDays(3)).ToString("dd/MM/yyyy"))</strong></p>
+    <p>Thanh toán khi nhận hàng.</p>
+    @Html.Partial("_SanPhamTrongDon", Model)
+    <div class="cart-actions order-success-actions">
+        @Html.ActionLink("Xem đơn hàng", "ChiTiet", new { id = Model.MaDonHang }, new { @class = "button" })
+        @Html.ActionLink("Tiếp tục mua sắm", "Index", "SanPham", null, new { @class = "button secondary" })
+    </div>
+</section>

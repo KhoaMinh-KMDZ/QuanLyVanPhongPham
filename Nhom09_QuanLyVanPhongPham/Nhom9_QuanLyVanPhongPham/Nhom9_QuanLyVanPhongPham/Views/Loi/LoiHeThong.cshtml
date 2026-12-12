@@ -1,0 +1,12 @@
+@{
+    ViewBag.Title = "Lỗi hệ thống";
+}
+
+<section class="panel text-center py-5">
+    <p class="display-4 mb-2 text-muted"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> 500</p>
+    <h1>Hệ thống đang gặp sự cố</h1>
+    <p class="text-muted mb-4">Đã xảy ra lỗi ngoài ý muốn trong quá trình xử lý. Vui lòng thử lại sau ít phút.</p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        @Html.ActionLink("Về trang chủ", "Index", "TrangChu", null, new { @class = "button" })
+    </div>
+</section>

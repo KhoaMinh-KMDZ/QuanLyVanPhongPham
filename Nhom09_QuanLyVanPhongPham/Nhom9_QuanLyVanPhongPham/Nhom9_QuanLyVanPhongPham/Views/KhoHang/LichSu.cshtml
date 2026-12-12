@@ -1,0 +1,120 @@
+﻿@model IReadOnlyList<LichSuKho>
+@{
+    var sp = (SanPham)ViewBag.SanPham;
+    var trang = (int)ViewBag.Trang;
+    var tongTrang = (int)ViewBag.TongTrang;
+    var tongDong = (int)ViewBag.TongDong;
+    var kichThuoc = (int)ViewBag.KichThuocTrang;
+    ViewBag.Title = "Lịch sử kho · " + sp.TenSanPham;
+    var hetHang = sp.SoLuongTon == 0;
+    var sapHet = sp.SoLuongTon > 0 && sp.SoLuongTon <= 5;
+    var laAdmin = ViewBag.LaAdmin is bool && (bool)ViewBag.LaAdmin;
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <p class="admin-breadcrumb">
+            <a href="@Url.Action("Index", "KhoHang")"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kho hàng</span></a>
+        </p>
+        <h1>
+            <span>@sp.TenSanPham</span>
+            <span class="admin-badge @(hetHang ? "is-danger" : sapHet ? "is-warning" : "is-success")">Tồn: @sp.SoLuongTon</span>
+        </h1>
+        <p class="admin-page-sub">Mã hàng #@sp.MaSanPham @(sp.Loai != null ? "· " + sp.Loai.TenLoai : "")</p>
+    </div>
+</div>
+
+<div class="admin-toolbar-card">
+    <h2 style="margin-bottom:.65rem;">@(laAdmin ? "Nhập thêm hàng vào kho" : "Gửi yêu cầu nhập kho lên Quản trị viên")</h2>
+    @using (Html.BeginForm("Nhap", "KhoHang", new { id = sp.MaSanPham }, FormMethod.Post, new { @class = "admin-toolbar-row" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="admin-filter-field">
+            <label for="soLuong">Số lượng nhập</label>
+            <input type="number" id="soLuong" name="soLuong" min="1" required placeholder="Ví dụ: 20" />
+        </div>
+        <div class="admin-search-group">
+            <label for="ghiChu">@(laAdmin ? "Ghi chú nhập hàng" : "Lý do / Ghi chú nhập hàng (bắt buộc)")</label>
+            @if (laAdmin)
+            {
+                <input type="text" id="ghiChu" name="ghiChu" maxlength="255" placeholder="Nhà cung cấp, số phiếu nhập…" />
+            }
+            else
+            {
+                <input type="text" id="ghiChu" name="ghiChu" maxlength="255" required placeholder="Bắt buộc nhập lý do yêu cầu nhập kho…" />
+            }
+        </div>
+        <button class="admin-btn admin-btn-primary" type="submit">
+            <i class="bi @(laAdmin ? "bi-box-arrow-in-down" : "bi-send-check-fill")" aria-hidden="true"></i>
+            <span>@(laAdmin ? "Nhập hàng" : "Gửi yêu cầu duyệt")</span>
+        </button>
+    }
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <h2><i class="bi bi-clock-history" aria-hidden="true"></i>Lịch sử nhập, xuất và hoàn hàng</h2>
+        <small>@tongDong bản ghi</small>
+    </div>
+    <div class="admin-card-body is-flush">
+        @if (Model.Count == 0)
+        {
+            <div class="admin-empty">
+                <i class="bi bi-journal-text" aria-hidden="true"></i>
+                <h3>Chưa có biến động tồn kho</h3>
+                <p>Lịch sử sẽ tự động ghi nhận khi nhập hàng, phát sinh đơn hoặc hoàn tồn.</p>
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Thời điểm</th>
+                            <th scope="col">Loại</th>
+                            <th scope="col" class="is-num">Thay đổi</th>
+                            <th scope="col" class="is-num">Tồn sau</th>
+                            <th scope="col">Đơn liên quan</th>
+                            <th scope="col">Ghi chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model)
+                        {
+                            var nhan = row.Loai == "Nhap" ? "Nhập kho" : row.Loai == "Xuat" ? "Xuất bán" : row.Loai == "Hoan" ? "Hoàn kho" : "Điều chỉnh";
+                            var lop = row.Loai == "Nhap" ? "is-success" : row.Loai == "Hoan" ? "is-info" : row.Loai == "Xuat" ? "is-neutral" : "is-warning";
+                            <tr>
+                                <td>@row.ThoiDiem.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><span class="admin-badge @lop">@nhan</span></td>
+                                <td class="is-num"><strong>@row.SoLuongThayDoi.ToString("+0;-0")</strong></td>
+                                <td class="is-num">@row.TonSau</td>
+                                <td>
+                                    @if (row.MaDonHang.HasValue)
+                                    {
+                                        <a class="admin-order-id" href="@Url.Action("ChiTiet", "QuanLyDonHang", new { id = row.MaDonHang.Value })">#@row.MaDonHang.Value</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="admin-cell-sub">—</span>
+                                    }
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(row.GhiChu) ? "—" : row.GhiChu)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+@Html.Partial("_AdminPhanTrang", new PhanTrangQuanTri
+{
+    TrangHienTai = trang,
+    TongTrang = tongTrang,
+    TongMuc = tongDong,
+    KichThuocTrang = kichThuoc,
+    DonVi = "biến động",
+    TaoLienKet = tr => Url.Action("LichSu", "KhoHang", new { id = sp.MaSanPham, trang = tr })
+})

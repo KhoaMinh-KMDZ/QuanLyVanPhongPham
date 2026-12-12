@@ -1,0 +1,25 @@
+@{
+    var maskId = "moon-mask-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+}
+<button type="button" class="theme-toggle-btn admin-theme-toggle" data-theme-toggle data-admin-theme-toggle
+        aria-pressed="false" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối">
+    <svg class="admin-theme-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <defs>
+            <mask id="@maskId">
+                <rect x="0" y="0" width="24" height="24" fill="white" />
+                <circle class="admin-moon-cutout" cx="25" cy="9" r="6" fill="black" />
+            </mask>
+        </defs>
+        <circle class="admin-sun-core" cx="12" cy="12" r="5" fill="currentColor" mask="url(#@maskId)" />
+        <g class="admin-sun-rays" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="12" y1="1.8" x2="12" y2="4.2" />
+            <line x1="12" y1="19.8" x2="12" y2="22.2" />
+            <line x1="4.79" y1="4.79" x2="6.49" y2="6.49" />
+            <line x1="17.51" y1="17.51" x2="19.21" y2="19.21" />
+            <line x1="1.8" y1="12" x2="4.2" y2="12" />
+            <line x1="19.8" y1="12" x2="22.2" y2="12" />
+            <line x1="4.79" y1="19.21" x2="6.49" y2="17.51" />
+            <line x1="17.51" y1="6.49" x2="19.21" y2="4.79" />
+        </g>
+    </svg>
+</button>

@@ -1,0 +1,152 @@
+@model Nhom9_QuanLyVanPhongPham.Services.HoiThoaiHoTro
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewBag.Title = "Hỗ trợ khách hàng";
+    var danhSach = (ViewBag.DanhSachHoiThoai as List<Nhom9_QuanLyVanPhongPham.Services.HoiThoaiHoTro>) ?? new List<Nhom9_QuanLyVanPhongPham.Services.HoiThoaiHoTro>();
+    var maNv = ViewBag.MaNhanVienHienTai != null ? (int)ViewBag.MaNhanVienHienTai : 0;
+}
+
+@section styles {
+    <link rel="stylesheet" href="@Url.Content("~/Content/ho-tro.css")?v=4" />
+}
+
+<div class="admin-page-head">
+    <div class="admin-page-head-main">
+        <h1>Hỗ trợ khách hàng</h1>
+        <p class="admin-page-sub">Danh sách yêu cầu sắp xếp từ gần nhất đến lâu nhất. Bấm tiếp nhận để kết nối và trò chuyện trực tiếp với khách.</p>
+    </div>
+</div>
+
+<div class="staff-chat-shell" data-staff-chat
+     data-list-url="@Url.Action("DanhSach", "QuanLyHoTro")"
+     data-detail-url="@Url.Action("ChiTiet", "QuanLyHoTro")"
+     data-claim-url="@Url.Action("TiepNhan", "QuanLyHoTro")"
+     data-send-url="@Url.Action("GuiTin", "QuanLyHoTro")"
+     data-leave-url="@Url.Action("ThoatChat", "QuanLyHoTro")"
+     data-active-id="@(Model != null ? Model.MaHoiThoai : 0)">
+
+    <aside class="staff-chat-sidebar" aria-label="Danh sách cuộc trò chuyện">
+        <div class="staff-chat-sidebar-head">
+            <strong><i class="bi bi-chat-left-text" aria-hidden="true"></i> Tin nhắn khách hàng</strong>
+            <span class="staff-chat-count" data-staff-chat-count>@danhSach.Count</span>
+        </div>
+        <div class="staff-chat-list" data-staff-chat-list>
+            @if (danhSach.Count == 0)
+            {
+                <div class="staff-chat-empty-list">
+                    <i class="bi bi-inbox" aria-hidden="true"></i>
+                    <p>Chưa có tin nhắn nào từ khách hàng.</p>
+                </div>
+            }
+            else
+            {
+                foreach (var item in danhSach)
+                {
+                    var tinCuoi = item.TinNhan.LastOrDefault();
+                    var dangChon = Model != null && Model.MaHoiThoai == item.MaHoiThoai;
+                    var laCuaToi = item.MaNhanVienPhuTrach == maNv;
+                    var dangCho = !item.MaNhanVienPhuTrach.HasValue;
+                    <button type="button"
+                            class="staff-chat-item @(dangChon ? "is-active" : "") @(dangCho ? "is-waiting" : "")"
+                            data-chat-thread="@item.MaHoiThoai">
+                        <div class="staff-chat-item-top">
+                            <strong>@item.TenKhachHang</strong>
+                            <small>@item.CapNhatLuc.ToString("HH:mm dd/MM")</small>
+                        </div>
+                        <p class="staff-chat-item-preview">@(tinCuoi != null ? tinCuoi.NoiDung : "Bắt đầu cuộc trò chuyện")</p>
+                        <div class="staff-chat-item-foot">
+                            @if (dangCho)
+                            {
+                                <span class="staff-status-pill is-waiting">Chờ tiếp nhận</span>
+                            }
+                            else if (laCuaToi)
+                            {
+                                <span class="staff-status-pill is-mine">Bạn đang hỗ trợ</span>
+                            }
+                            else
+                            {
+                                <span class="staff-status-pill is-other">NV @item.TenNhanVienPhuTrach</span>
+                            }
+                            @if (item.NhanVienChuaDoc > 0)
+                            {
+                                <span class="staff-unread-dot">@item.NhanVienChuaDoc</span>
+                            }
+                        </div>
+                    </button>
+                }
+            }
+        </div>
+    </aside>
+
+    <section class="staff-chat-main" aria-label="Nội dung cuộc trò chuyện">
+        @Html.AntiForgeryToken()
+
+        <div class="staff-chat-placeholder" data-staff-empty @(Model != null ? "hidden" : null)>
+            <i class="bi bi-chat-square-dots" aria-hidden="true"></i>
+            <h3>Chọn một cuộc trò chuyện</h3>
+            <p>Các tin nhắn mới nhất của khách hàng luôn nằm trên cùng để bạn ưu tiên hỗ trợ kịp thời.</p>
+        </div>
+
+        <div class="staff-chat-pane" data-staff-pane @(Model == null ? "hidden" : null)>
+            <header class="staff-chat-pane-head">
+                <div>
+                    <h2 data-pane-customer>@(Model != null ? Model.TenKhachHang : "")</h2>
+                    <small data-pane-meta>
+                        @(Model != null && !string.IsNullOrWhiteSpace(Model.SoDienThoaiKhach) ? "SĐT: " + Model.SoDienThoaiKhach : "Khách hàng Góc Văn Phòng")
+                    </small>
+                </div>
+                <div class="staff-chat-pane-actions">
+                    <span class="staff-status-pill" data-pane-badge></span>
+                    <button type="button" class="admin-btn admin-btn-danger-outline admin-btn-sm" data-staff-leave hidden>
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span>Thoát đoạn chat</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="chat-messages staff-chat-messages" data-staff-messages role="log" aria-live="polite"></div>
+
+            <p class="chat-error" data-staff-error role="alert" hidden></p>
+
+            <div class="staff-claim-bar" data-staff-claim-bar hidden>
+                <div>
+                    <strong>Xác nhận tiếp nhận cuộc trò chuyện</strong>
+                    <p>Bấm xác nhận để kết nối với khách hàng. Hệ thống sẽ thông báo tên của bạn cho khách ngay lập tức.</p>
+                </div>
+                <button type="button" class="admin-btn admin-btn-primary" data-staff-claim-btn>
+                    <i class="bi bi-person-check-fill" aria-hidden="true"></i>
+                    <span>Tiếp nhận hỗ trợ</span>
+                </button>
+            </div>
+
+            <div class="staff-locked-bar" data-staff-locked-bar hidden>
+                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                <span data-staff-locked-text></span>
+            </div>
+
+            <form class="chat-composer staff-chat-composer" data-staff-send-form hidden>
+                <input type="text" name="noiDung" maxlength="1000" required autocomplete="off"
+                       placeholder="Nhập phản hồi gửi khách hàng…" aria-label="Nội dung phản hồi" />
+                <button type="submit" class="admin-btn admin-btn-primary">
+                    <i class="bi bi-send-fill" aria-hidden="true"></i>
+                    <span>Gửi tin</span>
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<dialog class="confirm-dialog" id="staff-leave-dialog" aria-labelledby="leave-chat-title">
+    <form method="dialog">
+        <h2 id="leave-chat-title">Thoát đoạn chat?</h2>
+        <p>Bạn có chắc chắn muốn thoát đoạn chat này không? Sau khi thoát, cuộc trò chuyện sẽ chuyển về trạng thái chờ nhân viên khác hỗ trợ.</p>
+        <div class="admin-dialog-actions">
+            <button type="submit" value="cancel" class="admin-btn admin-btn-secondary" autofocus>Ở lại</button>
+            <button type="submit" value="confirm" class="admin-btn admin-btn-danger">Xác nhận thoát</button>
+        </div>
+    </form>
+</dialog>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/ho-tro-chat.js")?v=3" defer></script>
+}

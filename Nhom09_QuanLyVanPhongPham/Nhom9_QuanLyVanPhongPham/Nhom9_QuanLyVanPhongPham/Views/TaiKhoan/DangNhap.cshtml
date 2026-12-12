@@ -1,0 +1,91 @@
+@model DangNhap
+@{
+    ViewBag.Title = "Đăng nhập";
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=2" rel="stylesheet" />
+}
+
+<div class="auth-shell">
+    <section class="auth-split" aria-labelledby="auth-title">
+        <div class="auth-art" aria-hidden="true">
+            <span class="auth-art-mark">G</span>
+            <h2>Góc nhỏ,<br />niềm vui lớn.</h2>
+            <p>Đăng nhập để đặt hàng nhanh, theo dõi trạng thái đơn và lưu danh sách văn phòng phẩm yêu thích.</p>
+            <div class="auth-art-note">
+                <i class="bi bi-shield-check"></i>
+                <span>Thanh toán an toàn khi nhận hàng (COD)</span>
+            </div>
+        </div>
+
+        <div class="auth-content">
+            <nav class="auth-tabs" aria-label="Chuyển đổi đăng nhập và đăng ký">
+                <a class="is-active" href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Model.ReturnUrl })" aria-current="page">Đăng nhập</a>
+                <a href="@Url.Action("DangKy", "TaiKhoan", new { returnUrl = Model.ReturnUrl })">Đăng ký</a>
+            </nav>
+
+            <div class="auth-head">
+                <h1 id="auth-title">Chào mừng trở lại</h1>
+                <p class="auth-desc">Nhập thông tin tài khoản để tiếp tục mua sắm.</p>
+            </div>
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @using (Html.BeginForm("DangNhap", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(model => model.ReturnUrl)
+
+                <div class="auth-field">
+                    @Html.LabelFor(model => model.TenDangNhap)
+                    @Html.TextBoxFor(model => model.TenDangNhap, new { autocomplete = "username", maxlength = "50", required = "required", autofocus = "autofocus", placeholder = "Nhập tên đăng nhập" })
+                    @Html.ValidationMessageFor(model => model.TenDangNhap)
+                </div>
+
+                <div class="auth-field">
+                    @Html.LabelFor(model => model.MatKhau)
+                    <div class="password-field">
+                        @Html.PasswordFor(model => model.MatKhau, new { autocomplete = "current-password", maxlength = "128", required = "required", placeholder = "Nhập mật khẩu" })
+                        <button type="button" class="password-toggle" data-password-toggle="MatKhau"
+                                aria-label="Hiện mật khẩu" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    @Html.ValidationMessageFor(model => model.MatKhau)
+                </div>
+
+                <div class="auth-row">
+                    <label class="auth-check">
+                        @Html.CheckBoxFor(m => m.GhiNho)
+                        <span>Ghi nhớ đăng nhập</span>
+                    </label>
+                    @Html.ActionLink("Quên mật khẩu?", "QuenMatKhau")
+                </div>
+
+                <button class="button auth-submit" type="submit">Đăng nhập</button>
+            }
+
+            <div class="auth-links">
+                <p>Chưa có tài khoản? @Html.ActionLink("Tạo tài khoản", "DangKy", new { returnUrl = Model.ReturnUrl })</p>
+                <p>
+                    <a class="auth-home-link" href="@Url.Action("Index", "TrangChu")">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Về trang chủ</span>
+                    </a>
+                </p>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/tai-khoan.js")?v=1" defer></script>
+}

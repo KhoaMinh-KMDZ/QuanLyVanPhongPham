@@ -1,0 +1,90 @@
+@model DatLaiMatKhauNhap
+@{
+    ViewBag.Title = "Đổi mật khẩu mới";
+    var coLoiChung = !ViewData.ModelState.IsValid
+        && ViewData.ModelState.ContainsKey("")
+        && ViewData.ModelState[""].Errors.Count > 0;
+    var tenDangNhap = ViewBag.TenDangNhap as string;
+}
+@section styles {
+    <link href="@Url.Content("~/Content/tai-khoan.css")?v=3" rel="stylesheet" />
+}
+
+<div class="auth-shell">
+    <section class="auth-split" aria-labelledby="auth-title">
+        <div class="auth-art" aria-hidden="true">
+            <span class="auth-art-mark">G</span>
+            <h2>Tạo mật khẩu<br />mới an toàn.</h2>
+            <p>Xác thực OTP thành công cho <strong>@tenDangNhap</strong>. Hãy đặt mật khẩu mới và xác nhận lại để hoàn tất.</p>
+            <div class="auth-art-note">
+                <i class="bi bi-shield-lock"></i>
+                <span>Tối thiểu 8 ký tự, tối đa 128 ký tự</span>
+            </div>
+        </div>
+
+        <div class="auth-content">
+            <ol class="auth-steps" aria-label="Tiến trình khôi phục mật khẩu">
+                <li class="is-done"><span><i class="bi bi-check-lg" aria-hidden="true"></i></span>Tài khoản</li>
+                <li class="is-done"><span><i class="bi bi-check-lg" aria-hidden="true"></i></span>Xác thực OTP</li>
+                <li class="is-active"><span>3</span>Đổi mật khẩu</li>
+            </ol>
+
+            <div class="auth-head">
+                <h1 id="auth-title">Đổi mật khẩu</h1>
+                <p class="auth-desc">Nhập mật khẩu mới và xác nhận mật khẩu cho tài khoản <strong>@tenDangNhap</strong>.</p>
+            </div>
+
+            @if (coLoiChung)
+            {
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>@Html.ValidationSummary(true)</div>
+                </div>
+            }
+
+            @using (Html.BeginForm("DoiMatKhauOtp", "TaiKhoan", FormMethod.Post, new { @class = "auth-form" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.MatKhauMoi, "Mật khẩu mới")
+                    <div class="password-field">
+                        @Html.PasswordFor(m => m.MatKhauMoi, new { autocomplete = "new-password", minlength = 8, maxlength = 128, required = "required", autofocus = "autofocus", placeholder = "Nhập mật khẩu mới (từ 8 ký tự)", data_pw_source = "true" })
+                        <button type="button" class="password-toggle" data-password-toggle="MatKhauMoi"
+                                aria-label="Hiện mật khẩu mới" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <ul class="password-rules" aria-label="Quy tắc mật khẩu">
+                        <li data-pw-rule="min8"><i class="bi bi-circle" aria-hidden="true"></i><span>Tối thiểu 8 ký tự</span></li>
+                        <li data-pw-rule="max128"><i class="bi bi-circle" aria-hidden="true"></i><span>Không quá 128 ký tự</span></li>
+                    </ul>
+                    @Html.ValidationMessageFor(m => m.MatKhauMoi)
+                </div>
+
+                <div class="auth-field">
+                    @Html.LabelFor(m => m.NhapLai, "Xác nhận mật khẩu")
+                    <div class="password-field">
+                        @Html.PasswordFor(m => m.NhapLai, new { autocomplete = "new-password", maxlength = 128, required = "required", placeholder = "Nhập lại mật khẩu mới", data_pw_confirm = "true" })
+                        <button type="button" class="password-toggle" data-password-toggle="NhapLai"
+                                aria-label="Hiện mật khẩu xác nhận" aria-pressed="false" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="password-match" data-pw-match-status aria-live="polite"></p>
+                    @Html.ValidationMessageFor(m => m.NhapLai)
+                </div>
+
+                <button class="button auth-submit" type="submit">Xác nhận đổi mật khẩu</button>
+            }
+
+            <div class="auth-links">
+                <p>@Html.ActionLink("Về trang đăng nhập", "DangNhap")</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/tai-khoan.js")?v=1" defer></script>
+}

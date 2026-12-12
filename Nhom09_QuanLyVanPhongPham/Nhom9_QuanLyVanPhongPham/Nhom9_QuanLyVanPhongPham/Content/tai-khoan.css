@@ -1,0 +1,406 @@
+/* Khu tài khoản theo phong cách Góc Văn Phòng (thẻ 2 cột Navy + Trắng, serif editorial) */
+.auth-shell {
+    display: flex;
+    justify-content: center;
+    padding: 1rem 0 2.5rem;
+}
+
+.auth-split {
+    width: min(820px, 100%);
+    min-height: 500px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 0.82fr 1.18fr;
+    box-shadow: 0 22px 58px rgba(16, 44, 70, .10);
+}
+.auth-split.auth-split-wide { width: min(880px, 100%); grid-template-columns: 0.72fr 1.28fr; }
+
+.auth-art {
+    position: relative;
+    padding: 2.6rem 2.25rem;
+    background:
+        radial-gradient(circle at 85% 18%, rgba(239, 123, 69, .22), transparent 46%),
+        radial-gradient(circle at 12% 92%, rgba(255, 255, 255, .08), transparent 42%),
+        linear-gradient(155deg, #102c46 0%, #163a59 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+}
+.auth-art-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 50% 50% 50% 14%;
+    background: #ef7b45;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font: italic 700 1.85rem "Times New Roman", serif;
+    transform: rotate(-6deg);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+}
+.auth-art h2 {
+    font: 700 2.25rem/1.18 "Times New Roman", serif;
+    color: #fff;
+    margin: 1.5rem 0 .75rem;
+    letter-spacing: -.01em;
+}
+.auth-art p {
+    margin: 0;
+    color: #ccdae4;
+    font-size: .88rem;
+    line-height: 1.7;
+    max-width: 28ch;
+}
+.auth-art-note {
+    margin-top: auto;
+    padding-top: 1.75rem;
+    font-size: .78rem;
+    color: #9bb3c4;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.auth-content {
+    padding: 2.25rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.auth-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1.5rem;
+}
+.auth-tabs a {
+    flex: 1;
+    padding: .72rem .5rem;
+    text-align: center;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: .94rem;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+.auth-tabs a:hover { color: var(--ink); }
+.auth-tabs a.is-active {
+    color: #102c46;
+    font-weight: 700;
+    border-bottom-color: #ef7b45;
+}
+
+.auth-head { margin-bottom: 1.25rem; }
+.auth-head h1 {
+    font-size: 1.38rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    line-height: 1.3;
+    color: var(--ink);
+    margin: 0 0 .3rem;
+}
+.auth-desc { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.55; }
+
+.auth-form { display: flex; flex-direction: column; gap: .95rem; }
+.auth-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem .9rem; }
+.auth-grid .is-full { grid-column: 1 / -1; }
+
+.auth-field { display: flex; flex-direction: column; }
+.auth-field label { margin-bottom: .32rem; font-size: .84rem; font-weight: 600; color: var(--ink); }
+.auth-field input {
+    margin-top: 0;
+    min-height: 44px;
+    padding: .5rem .85rem;
+    border: 1px solid #d5dcdf;
+    border-radius: 8px;
+    background: var(--white);
+}
+.auth-field input:focus { border-color: #102c46; }
+.auth-field .field-validation-error { display: block; margin-top: .28rem; font-size: .82rem; font-weight: 500; color: var(--error); }
+
+/* Ô mật khẩu kèm nút hiện/ẩn */
+.password-field { position: relative; display: flex; align-items: center; }
+.password-field input { padding-right: 2.8rem; }
+.password-toggle {
+    position: absolute;
+    right: .35rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.05rem;
+}
+.password-toggle:hover { background: var(--soft); color: var(--ink); }
+
+.password-rules {
+    list-style: none;
+    margin: .45rem 0 0;
+    padding: .55rem .8rem;
+    background: #f6f4ee;
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    font-size: .81rem;
+    color: var(--muted);
+}
+.password-rules li { display: inline-flex; align-items: center; gap: .38rem; }
+.password-rules li.is-valid { color: #1f7a53; font-weight: 600; }
+.password-rules li.is-invalid { color: var(--error); }
+.password-match { margin: .32rem 0 0; font-size: .82rem; font-weight: 500; min-height: 1.2em; }
+.password-match.is-valid { color: #1f7a53; }
+.password-match.is-invalid { color: var(--error); }
+
+.auth-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; font-size: .86rem; }
+.auth-check { display: inline-flex; align-items: center; gap: .45rem; font-weight: 500; cursor: pointer; margin: 0; color: var(--ink); }
+.auth-check input { margin: 0; }
+
+.auth-submit {
+    width: 100%;
+    min-height: 44px;
+    margin-top: .2rem;
+    border-radius: 8px;
+    background: #102c46;
+    border-color: #102c46;
+    color: #fff;
+    font-size: .94rem;
+    font-weight: 650;
+    box-shadow: 0 7px 18px rgba(16, 44, 70, .18);
+}
+.auth-submit:hover { background: #193f5d; border-color: #193f5d; color: #fff; }
+
+.auth-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    margin-bottom: 1rem;
+    padding: .75rem .9rem;
+    border-radius: 8px;
+    border: 1px solid #e6c2c0;
+    background: #fff0ef;
+    color: #a33d3d;
+    font-size: .86rem;
+}
+.auth-alert .validation-summary-errors { margin: 0; padding: 0; border: 0; background: transparent; }
+.auth-alert ul { list-style: none; margin: 0; padding: 0; }
+
+.auth-status {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    margin-bottom: 1rem;
+    padding: .75rem .9rem;
+    border-radius: 8px;
+    border: 1px solid #c2e3d1;
+    background: #edf8f2;
+    color: #1f7a53;
+    font-size: .86rem;
+}
+.auth-status.is-warning { border-color: #eed096; background: #fff6e3; color: #824a06; }
+
+.auth-links {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    text-align: center;
+    font-size: .88rem;
+}
+.auth-links p { margin: 0; }
+.auth-home-link { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; color: var(--muted); text-decoration: none; font-size: .85rem; }
+.auth-home-link:hover { color: var(--ink); text-decoration: underline; }
+
+/* Hồ sơ khách hàng (đồng bộ nền kem ấm #f5f3ed giống hộp tóm tắt đơn) */
+.profile-wrap { max-width: 960px; margin: 0 auto; }
+.profile-head { margin-bottom: 1.4rem; }
+.profile-head h1 { font: 700 2.2rem/1.15 "Times New Roman", serif; color: var(--ink); margin: 0 0 .3rem; }
+.profile-head p { margin: 0; color: var(--muted); font-size: .92rem; }
+.profile-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.profile-side { display: flex; flex-direction: column; gap: 1.15rem; }
+.profile-card { padding: 1.5rem 1.6rem; background: var(--white); border: 1px solid var(--line); border-radius: 12px; }
+.profile-card.is-warm { background: #f5f3ed; border-color: #e6e2d8; }
+.profile-card h2 { display: flex; align-items: center; gap: .45rem; font-size: 1.06rem; color: var(--ink); margin: 0 0 1rem; }
+.profile-meta {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem 1rem;
+    margin-bottom: 1.1rem; padding: .85rem 1rem; border-radius: 8px; background: #f7f5ef; font-size: .88rem;
+}
+.profile-meta span { display: block; color: var(--muted); font-size: .76rem; }
+.profile-meta strong { overflow-wrap: anywhere; color: var(--ink); }
+.profile-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-bottom: 1rem; }
+.profile-stat { padding: .85rem .95rem; border: 1px solid #e4dfd4; border-radius: 9px; background: var(--white); }
+.profile-stat strong { display: block; font-size: 1.5rem; line-height: 1.2; color: #ef7b45; }
+.profile-stat span { font-size: .78rem; color: var(--muted); }
+.profile-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.profile-actions .button { flex: 1 1 auto; text-align: center; }
+
+/* Tiến trình OTP & màn hình hoàn tất đổi mật khẩu */
+.auth-steps {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    font-size: .79rem;
+    color: var(--muted);
+}
+.auth-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    font-weight: 500;
+}
+.auth-steps li > span {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+    font-size: .74rem;
+    font-weight: 700;
+    background: var(--soft);
+    color: var(--muted);
+    border: 1px solid var(--line);
+}
+.auth-steps li.is-active { color: var(--ink); font-weight: 650; }
+.auth-steps li.is-active > span { background: #102c46; border-color: #102c46; color: #fff; }
+.auth-steps li.is-done { color: #1f7a53; }
+.auth-steps li.is-done > span { background: #1f7a53; border-color: #1f7a53; color: #fff; }
+
+.auth-otp-demo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 10px;
+    border: 1px dashed #ef7b45;
+    background: #fff7f2;
+}
+.auth-otp-demo-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .82rem;
+    color: #9a4018;
+    font-weight: 600;
+}
+.auth-otp-demo-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.3rem;
+    letter-spacing: .18em;
+    color: #102c46;
+    font-weight: 700;
+    user-select: all;
+}
+.auth-otp-input {
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: .28em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.auth-otp-resend { margin-top: .85rem; text-align: center; }
+.auth-resend-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    background: transparent;
+    border: 0;
+    color: #102c46;
+    font-size: .86rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: .25rem .5rem;
+}
+.auth-resend-btn:hover { color: #ef7b45; text-decoration: underline; }
+
+.auth-success-box {
+    align-items: center;
+    text-align: center;
+    padding: 2.75rem 2.4rem;
+}
+.auth-success-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 999px;
+    background: #16a34a;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 2.75rem;
+    margin-bottom: 1.35rem;
+    box-shadow: 0 14px 32px rgba(22, 163, 74, .28);
+}
+.auth-success-title {
+    margin: 0 0 .55rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+.auth-success-desc {
+    margin: 0 0 1.65rem;
+    color: var(--muted);
+    font-size: .92rem;
+    line-height: 1.6;
+    max-width: 34ch;
+}
+.auth-success-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    text-decoration: none;
+    max-width: 290px;
+}
+
+/* Chế độ tối */
+html[data-theme="dark"] .auth-steps li.is-active > span { background: #e06c3a; border-color: #e06c3a; }
+html[data-theme="dark"] .auth-steps li.is-done { color: #6ee7b7; }
+html[data-theme="dark"] .auth-steps li.is-done > span { background: #16a34a; border-color: #16a34a; }
+html[data-theme="dark"] .auth-otp-demo { background: rgba(239, 123, 69, .14); border-color: rgba(239, 123, 69, .55); }
+html[data-theme="dark"] .auth-otp-demo-label { color: #fdba74; }
+html[data-theme="dark"] .auth-otp-demo-code { color: #fff; }
+html[data-theme="dark"] .auth-resend-btn { color: #93c5fd; }
+html[data-theme="dark"] .auth-resend-btn:hover { color: #fb923c; }
+html[data-theme="dark"] .auth-split { box-shadow: 0 22px 60px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .auth-tabs a.is-active { color: #eef4fa; border-bottom-color: #f0834f; }
+html[data-theme="dark"] .auth-field input { border-color: #34506d; background: #16283b; }
+html[data-theme="dark"] .auth-submit { background: #e06c3a; border-color: #e06c3a; box-shadow: none; }
+html[data-theme="dark"] .auth-submit:hover { background: #ec7e4f; border-color: #ec7e4f; }
+html[data-theme="dark"] .password-rules,
+html[data-theme="dark"] .profile-meta { background: #182b3f; }
+html[data-theme="dark"] .profile-card.is-warm { background: #16283b; border-color: #253b52; }
+html[data-theme="dark"] .profile-stat { background: #122132; border-color: #253b52; }
+html[data-theme="dark"] .auth-alert { border-color: rgba(252, 165, 165, .38); background: rgba(158, 47, 40, .26); color: #fca5a5; }
+html[data-theme="dark"] .auth-status { border-color: rgba(110, 231, 183, .35); background: rgba(20, 99, 70, .28); color: #6ee7b7; }
+html[data-theme="dark"] .auth-status.is-warning { border-color: rgba(251, 191, 36, .35); background: rgba(166, 98, 12, .26); color: #fbbf24; }
+html[data-theme="dark"] .password-rules li.is-valid,
+html[data-theme="dark"] .password-match.is-valid { color: #6ee7b7; }
+
+@media (max-width: 760px) {
+    .auth-split, .auth-split.auth-split-wide { grid-template-columns: 1fr; min-height: 0; max-width: 460px; }
+    .auth-art { display: none; }
+    .auth-content { padding: 1.65rem 1.35rem; }
+    .profile-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+    .auth-grid, .profile-meta { grid-template-columns: 1fr; }
+}

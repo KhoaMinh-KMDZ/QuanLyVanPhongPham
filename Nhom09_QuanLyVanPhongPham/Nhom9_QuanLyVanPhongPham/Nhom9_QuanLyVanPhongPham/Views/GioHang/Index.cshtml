@@ -1,0 +1,169 @@
+﻿@using Nhom9_QuanLyVanPhongPham.Services
+@model GioHang
+@{
+    ViewBag.Title = "Giỏ hàng";
+    var taiKhoan = ViewBag.TaiKhoanHienTai as TaiKhoan;
+}
+
+<div class="cart-page-head">
+    <h1 class="cart-page-title">
+        Giỏ hàng của bạn
+        @if (Model.Dong.Count > 0)
+        {
+            <small data-cart-heading-count>@Model.TongSoLuong sản phẩm</small>
+        }
+    </h1>
+    @Html.Partial("~/Views/DonHang/_CacBuoc.cshtml", 1)
+</div>
+
+@if (Model.Dong.Count == 0)
+{
+    <div class="cart-empty">
+        <i class="bi bi-bag" aria-hidden="true"></i>
+        <h2>Giỏ hàng đang trống</h2>
+        <p>Khám phá các sản phẩm văn phòng phẩm và đồ dùng học tập tại Góc Văn Phòng.</p>
+        @Html.ActionLink("Xem sản phẩm", "Index", "SanPham", null, new { @class = "button detail-cta-primary" })
+    </div>
+}
+else
+{
+    <div class="cart-layout">
+        <div class="cart-table-col">
+            <div class="cart-list cart-table-box">
+                <div class="cart-list-head" aria-hidden="true">
+                    <span>Sản phẩm</span>
+                    <span class="is-center">Số lượng</span>
+                    <span class="is-right">Thành tiền</span>
+                </div>
+
+                @foreach (var dong in Model.Dong)
+                {
+                    var hang = dong.MatHang;
+                    <div class="cart-line" data-cart-row
+                         data-unit="@((hang == null ? 0m : hang.GiaBan).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                         data-original="@((hang == null ? 0m : hang.DonGia).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                         data-quantity="@dong.SoLuong">
+                        <div class="cart-cell-product">
+                            <div class="cart-thumb">
+                                @Html.Partial("_AnhSanPhamNho", hang == null ? new AnhSanPhamNho(null, null) : new AnhSanPhamNho(hang.HinhAnh, hang.MaLoai))
+                            </div>
+
+                            <div class="cart-product">
+                                @if (hang != null)
+                                {
+                                    if (!string.IsNullOrWhiteSpace(hang.ThuongHieu))
+                                    {
+                                        <small class="cart-brand">@hang.ThuongHieu</small>
+                                    }
+                                    <strong class="cart-product-name">
+                                        @Html.ActionLink(hang.TenSanPham, "ChiTiet", "SanPham", new { id = hang.MaSanPhamGoc ?? dong.MaSanPham }, null)
+                                    </strong>
+                                    if (hang.TenTuyChon != null)
+                                    {
+                                        <span class="cart-variant">@MoTaSanPhamHelper.ChuanHoaTenPhanLoai(hang.TenSanPham, hang.TenTuyChon)</span>
+                                    }
+                                    <span class="cart-unit-price">@hang.GiaBan.ToString("#,0.##") đ / @hang.DonViTinh</span>
+                                }
+                                else
+                                {
+                                    <strong class="cart-product-name">Sản phẩm #@dong.MaSanPham</strong>
+                                    <span class="cart-variant">Sản phẩm đã ngừng bán</span>
+                                }
+                                @if (hang != null && !dong.CoTheMua)
+                                {
+                                    <span class="stock-warning">Số lượng vượt quá hàng hiện có. Vui lòng giảm số lượng.</span>
+                                }
+                                @using (Html.BeginForm("Xoa", "GioHang", null, FormMethod.Post, new { @class = "cart-remove-form", data_confirm = "Xóa sản phẩm này khỏi giỏ hàng?" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="maSanPham" value="@dong.MaSanPham" />
+                                    <button class="cart-remove-btn" type="submit">
+                                        <i class="bi bi-trash3" aria-hidden="true"></i><span>Xóa</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="cart-qty-col">
+                            @if (hang != null && hang.SoLuongTon > 0)
+                            {
+                                using (Html.BeginForm("CapNhat", "GioHang", FormMethod.Post, new { @class = "cart-qty-form", data_auto_cart_form = "true" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="maSanPham" value="@dong.MaSanPham" />
+                                    <div class="cart-qty-stepper">
+                                        <button type="button" data-quantity-step="-1" aria-label="Giảm số lượng">−</button>
+                                        <input class="quantity" type="number" name="soLuong" aria-label="Số lượng @hang.TenSanPham"
+                                               aria-describedby="@("don-vi-" + dong.MaSanPham)"
+                                               value="@dong.SoLuong" min="1" max="@hang.SoLuongTon" required />
+                                        <button type="button" data-quantity-step="1" aria-label="Tăng số lượng">+</button>
+                                    </div>
+                                    <span class="cart-qty-unit muted" id="@("don-vi-" + dong.MaSanPham)">@hang.DonViTinh</span>
+                                }
+                            }
+                            else
+                            {
+                                <span>@dong.SoLuong @(hang == null ? null : hang.DonViTinh)</span>
+                            }
+                        </div>
+
+                        <div class="cart-line-total" data-line-total>
+                            @(hang == null ? "—" : dong.ThanhTien.ToString("#,0.##") + " đ")
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="cart-list-foot">
+                <a class="cart-continue-link" href="@Url.Action("Index", "SanPham")">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Tiếp tục mua sắm</span>
+                </a>
+                @using (Html.BeginForm("XoaTatCa", "GioHang", null, FormMethod.Post, new { data_confirm = "Xóa toàn bộ sản phẩm trong giỏ hàng?" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button class="cart-remove-btn" type="submit">
+                        <i class="bi bi-trash3" aria-hidden="true"></i><span>Xóa tất cả</span>
+                    </button>
+                }
+            </div>
+        </div>
+
+        <aside class="order-summary-card" aria-label="Tóm tắt đơn hàng">
+            <h2>Tóm tắt đơn hàng</h2>
+            <div class="order-summary-row">
+                <span>Tổng số lượng</span>
+                <strong data-cart-page-count>@Model.TongSoLuong</strong>
+            </div>
+
+            <hr />
+
+            <div class="order-summary-row is-grand">
+                <span>Tổng tiền hàng</span>
+                <strong data-cart-total>@Model.TongTien.ToString("#,0.##") đ</strong>
+            </div>
+            <small class="order-summary-vat">Mã giảm giá và ưu đãi vận chuyển sẽ được áp dụng ở bước tiếp theo.</small>
+
+            @if (Model.CoTheDat && (taiKhoan == null || taiKhoan.Quyen == QuyenTaiKhoan.KhachHang))
+            {
+                <a class="button detail-cta-primary order-summary-cta" href="@Url.Action("DatHang", "DonHang")" data-checkout-link="true">
+                    <span>@(taiKhoan == null ? "Đăng nhập để đặt hàng" : "Tiến hành đặt hàng")</span>
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            }
+            else if (!Model.CoTheDat)
+            {
+                <p class="stock-warning" style="margin:.75rem 0 0;">Điều chỉnh hoặc xóa các sản phẩm không đủ số lượng trước khi đặt.</p>
+            }
+            else
+            {
+                <p class="muted" style="margin:.75rem 0 0;">Vui lòng đặt hàng bằng tài khoản khách hàng.</p>
+            }
+
+            <ul class="cart-reassurance-list" aria-label="Cam kết mua sắm">
+                <li><i class="bi bi-shield-check" aria-hidden="true"></i><span>Kiểm tra hàng thoải mái trước khi thanh toán (COD)</span></li>
+                <li><i class="bi bi-truck" aria-hidden="true"></i><span>Miễn phí giao hàng cho đơn từ 300.000 đ</span></li>
+                <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>Hỗ trợ đổi trả nhanh trong 7 ngày nếu lỗi sản xuất</span></li>
+            </ul>
+        </aside>
+    </div>
+}
